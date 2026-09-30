@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>แดชบอร์ดการประเมินผลงาน ชำนาญการพิเศษ เขตสุขภาพที่ 1 ปี 2569</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F5F2; --surface:#FFFFFF; --ink:#1B2E2A; --muted:#5C6E68; --line:#D4DDD8; --soft:#E7EDE9;
+  --pass:#2E7D57; --rev:#C4870F; --wait:#4F6D9A; --fail:#B04032; --focus:#2E7D57;
+  --display:"Chakra Petch","IBM Plex Sans Thai",system-ui,sans-serif;
+  --body:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#121A18; --surface:#1A2421; --ink:#E4ECE8; --muted:#95A7A0; --line:#2E3D38; --soft:#22302C;
+  --pass:#4FAE80; --rev:#E0A73A; --wait:#7C9BCB; --fail:#D86A57; --focus:#4FAE80;}}
+:root[data-theme="dark"]{
+  --paper:#121A18; --surface:#1A2421; --ink:#E4ECE8; --muted:#95A7A0; --line:#2E3D38; --soft:#22302C;
+  --pass:#4FAE80; --rev:#E0A73A; --wait:#7C9BCB; --fail:#D86A57; --focus:#4FAE80;}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.25;margin:0}
+h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.01em}
+h2{font-size:19px}
+.sub{color:var(--muted);margin:6px 0 0;max-width:70ch}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+/* hero pipeline */
+.hero{margin:28px 0 8px}
+.hero-total{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hero-total b{font-family:var(--display);font-size:clamp(56px,9vw,96px);font-weight:700;line-height:1;letter-spacing:-.02em}
+.hero-total span{color:var(--muted);font-size:17px}
+.pipe{display:flex;height:56px;margin-top:18px;gap:3px}
+.seg{border:0;padding:0;cursor:pointer;min-width:14px;position:relative;transition:opacity .2s,flex-grow .5s ease}
+.seg:first-child{border-radius:6px 0 0 6px}.seg:last-child{border-radius:0 6px 6px 0}
+.seg.dim{opacity:.25}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:14px;border-top:1px solid var(--line)}
+.stat{padding:12px 14px 4px 0;border:0;background:none;text-align:left;cursor:pointer;border-right:1px solid var(--line);margin-right:14px}
+.stat:last-child{border-right:0}
+.stat .k{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.stat .v{font-family:var(--display);font-size:32px;font-weight:600;line-height:1.2}
+.stat .pc{color:var(--muted);font-size:13px}
+.stat[aria-pressed="true"] .k{color:var(--ink);font-weight:600}
+.flow{color:var(--muted);font-size:13px;margin-top:6px}
+
+/* filters */
+.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);padding:12px 0;margin:18px 0 6px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:14px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+select,input[type=search]{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:14px}
+input[type=search]{min-width:200px;flex:1}
+.reset{border:0;background:none;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:14px}
+.active-note{font-size:13px;color:var(--muted);width:100%}
+
+/* panels */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 18px 16px}
+.panel.wide{grid-column:1/-1}
+.panel header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.panel header p{margin:0;color:var(--muted);font-size:13px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:minmax(90px,150px) 1fr 40px;gap:10px;align-items:center;border:0;background:none;padding:2px 0;text-align:left;cursor:pointer;width:100%}
+.bar .lb{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{display:flex;height:16px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar .tr i{display:block;height:100%}
+.bar .n{font-family:var(--display);font-weight:600;text-align:right;font-size:15px}
+.bar[aria-pressed="true"] .lb{font-weight:600}
+.bar:hover .lb{text-decoration:underline}
+
+/* months */
+.cols{display:flex;align-items:flex-end;gap:4px;height:180px;padding-top:18px;overflow-x:auto}
+.col{flex:1 0 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.col .stack{width:100%;max-width:34px;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+.col .stack i{display:block}
+.col .c{font-family:var(--display);font-size:12px;font-weight:600}
+.col .m{font-size:11px;color:var(--muted);white-space:nowrap}
+.col .y{font-size:10px;color:var(--muted);height:14px}
+.col.fy .m{color:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+
+/* follow-up */
+.fu-top{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.fu-top div{border-left:3px solid var(--rev);padding:2px 10px}
+.fu-top div.over{border-color:var(--fail)}
+.fu-top div.sent{border-color:var(--wait)}
+.fu-top b{font-family:var(--display);font-size:26px;display:block;line-height:1.2}
+.fu-top small{color:var(--muted);font-size:13px}
+.fu-list{max-height:330px;overflow:auto;margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.fu-list li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fu-list .who{font-weight:500}
+.fu-list .meta{color:var(--muted);font-size:13px;grid-column:1}
+.fu-list .when{grid-row:1/3;grid-column:2;text-align:right;font-size:13px;align-self:center}
+.late{color:var(--fail);font-weight:600}
+
+/* committee */
+.panels8{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.pn{border:1px solid var(--line);border-radius:8px;padding:10px 8px;text-align:center}
+.pn .t{font-size:12px;color:var(--muted)}
+.pn .v{font-family:var(--display);font-size:24px;font-weight:600;line-height:1.3}
+.pn .mini{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--soft);margin-top:6px}
+
+/* table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th button{border:0;background:none;padding:0;cursor:pointer;font-weight:600;color:inherit}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.r{cursor:pointer}
+tr.r:hover td{background:var(--soft)}
+tr.detail td{background:var(--soft);font-size:13.5px}
+.detail dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:4px 0}
+.detail dt{color:var(--muted)}.detail dd{margin:0;max-width:80ch}
+.pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:13px}
+.more{margin-top:12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 14px;cursor:pointer}
+.muted{color:var(--muted)}
+.nowrap{white-space:nowrap}
+
+/* survey */
+.sv{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px}
+.sv .bar{cursor:default}
+.sv .bar:hover .lb{text-decoration:none}
+.note{font-size:13.5px;color:var(--muted);margin:14px 0 0;max-width:80ch}
+.note b{color:var(--ink);font-weight:600}
+footer{margin-top:30px;color:var(--muted);font-size:13px;max-width:80ch}
+.theme{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);right:20px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px}
+.top{position:relative}
+
+@media (max-width:860px){
+  .grid,.sv{grid-template-columns:minmax(0,1fr)}
+  .panels8{grid-template-columns:repeat(4,1fr)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(2){border-right:0}
+  .fu-top{grid-template-columns:1fr 1fr 1fr}
+  .hide-m{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap top">
+  <button class="theme" id="theme" type="button">โหมดสี</button>
+  <h1>การประเมินผลงานวิชาการ<br>ระดับชำนาญการพิเศษ เขตสุขภาพที่ 1</h1>
+  <p class="sub">บัญชีรายชื่อผู้ขอรับการประเมิน ปีงบประมาณ 2569 ทั้ง 8 จังหวัด ข้อมูล ณ 29 ก.ย. 2569 คลิกแถบสถานะ สายงาน หรือจังหวัด เพื่อกรองข้อมูลทั้งหน้า</p>
+
+  <section class="hero" aria-label="สถานะผลงานทั้งหมด">
+    <div class="hero-total"><b id="total">0</b><span id="totalLabel">ผลงานที่ยื่นขอรับการประเมิน</span></div>
+    <div class="pipe" id="pipe" role="group" aria-label="สัดส่วนสถานะ"></div>
+    <div class="stats" id="stats"></div>
+    <p class="flow">ลำดับขั้น: ยื่นเอกสาร → คณะกรรมการพิจารณา → ส่งแก้ไข (ถ้ามี) → พิจารณาซ้ำ → ผ่าน / ไม่ผ่าน</p>
+  </section>
+
+  <div class="filters" id="filters">
+    <div class="chips" id="groupChips" role="group" aria-label="สายงาน"></div>
+    <select id="prov" aria-label="จังหวัด"></select>
+    <input type="search" id="q" placeholder="ค้นหาชื่อ หน่วยงาน หรือชื่อเรื่อง" aria-label="ค้นหา">
+    <button class="reset" id="reset" type="button">ล้างตัวกรอง</button>
+    <div class="active-note" id="activeNote" aria-live="polite"></div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <header><h2>แยกตามสายงาน</h2><p>คลิกเพื่อกรอง</p></header>
+      <div class="bars" id="byGroup"></div>
+    </section>
+    <section class="panel">
+      <header><h2>แยกตามจังหวัด</h2><p>คลิกเพื่อกรอง</p></header>
+      <div class="bars" id="byProv"></div>
+    </section>
+
+    <section class="panel wide">
+      <header><h2>จำนวนผลงานที่ยื่นรายเดือน</h2><p>ตามวันที่ส่งเอกสาร เดือนในปีงบ 2569 (ต.ค. 68 – ก.ย. 69) แสดงเป็นสีเข้ม</p></header>
+      <div class="cols" id="months"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="panel">
+      <header><h2>รายที่ต้องติดตามการแก้ไข</h2><p id="fuSub"></p></header>
+      <div class="fu-top" id="fuTop"></div>
+      <ul class="fu-list" id="fuList"></ul>
+    </section>
+    <section class="panel">
+      <header><h2>สาขาแพทย์</h2><p>เฉพาะสายงานแพทย์</p></header>
+      <div class="bars" id="bySpec"></div>
+    </section>
+
+    <section class="panel wide">
+      <header><h2>ภาระงานคณะกรรมการ พยาบาลวิชาชีพ</h2><p>จำนวนผลงานต่อคณะ (คณะที่ 1–8) และสัดส่วนสถานะ</p></header>
+      <div class="panels8" id="panels8"></div>
+    </section>
+
+    <section class="panel wide">
+      <header><h2>รายชื่อผู้ขอรับการประเมิน</h2><p id="tblCount"></p></header>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th><button type="button" data-sort="n">ชื่อ-สกุล</button></th>
+            <th>สายงาน</th>
+            <th class="hide-m">หน่วยงาน</th>
+            <th><button type="button" data-sort="p">จังหวัด</button></th>
+            <th><button type="button" data-sort="d">วันที่ส่ง</button></th>
+            <th><button type="button" data-sort="st">สถานะ</button></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <button class="more" id="more" type="button">แสดงเพิ่ม</button>
+    </section>
+
+    <section class="panel wide">
+      <header><h2>ข้อมูลสะสมตามแบบสำรวจของเขต</h2><p>จากชีต “สำรวจ ชพ. เขต1” ตามหลักเกณฑ์ ว 1377 (2565) และ ว 6506 (2567) ตัวเลขสะสม ไม่ใช่เฉพาะปี 2569</p></header>
+      <div class="hero-total" style="margin-bottom:12px"><b style="font-size:44px" id="svTotal"></b><span id="svLabel"></span></div>
+      <div class="sv" id="survey"></div>
+      <p class="note" id="svNotes"></p>
+    </section>
+  </div>
+
+  <footer>
+    วิธีนับสถานะ: “ผ่าน” คือมีเครื่องหมายผ่านในการพิจารณาครั้งใดครั้งหนึ่ง “แก้ไข” คือได้รับมติให้ปรับปรุง (สาระสำคัญ / ไม่ใช่สาระสำคัญ) และยังไม่มีมติผ่าน “รอพิจารณา” คือยื่นแล้วแต่ยังไม่มีมติ ไม่รวมชีตสำเนาและชีตแยกย่อยของ นวก.สธ. เพื่อไม่ให้นับซ้ำ วันที่เป็นพุทธศักราช
+  </footer>
+</div>
+<script>
+const TODAY='2569-09-29';
+const ST=[
+ {k:'รอพิจารณา',c:'--wait'},
+ {k:'แก้ไข',c:'--rev',label:'อยู่ระหว่างแก้ไข'},
+ {k:'ผ่าน',c:'--pass'},
+ {k:'ไม่ผ่าน',c:'--fail'}];
+const stLabel=k=>(ST.find(s=>s.k===k).label||k);
+const col=k=>`var(${ST.find(s=>s.k===k).c})`;
+let DATA=[],SURVEY={rows:[],notes:[]},GROUPS=[],PROVS=[]; // loaded from data.json in init()
+const TM=['','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const fmtD=d=>{if(!d)return '–';const[y,m,dd]=d.split('-');return `${+dd} ${TM[+m]} ${y.slice(2)}`};
+const days=(a,b)=>Math.round((new Date(+b.slice(0,4)-543,b.slice(5,7)-1,b.slice(8))-new Date(+a.slice(0,4)-543,a.slice(5,7)-1,a.slice(8)))/864e5);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+
+const F={g:null,p:'',st:null,q:'',spec:null};
+let sortKey='d',sortDir=-1,limit=40,openRow=null;
+
+function filtered(skip){
+  const q=F.q.trim().toLowerCase();
+  return DATA.filter(r=>
+    (skip==='g'||!F.g||r.g===F.g)&&
+    (skip==='p'||!F.p||r.p===F.p)&&
+    (skip==='st'||!F.st||r.st===F.st)&&
+    (skip==='spec'||!F.spec||r.s===F.spec)&&
+    (!q||(r.n+' '+r.u+' '+r.t+' '+r.c).toLowerCase().includes(q)));
+}
+const count=(rows,fn)=>rows.reduce((m,r)=>{const k=fn(r);m[k]=(m[k]||0)+1;return m},{});
+
+function stacked(rows){
+  const c=count(rows,r=>r.st),n=rows.length||1;
+  return ST.map(s=>c[s.k]?`<i style="width:${c[s.k]/n*100}%;background:${col(s.k)}" title="${stLabel(s.k)} ${c[s.k]}"></i>`:'').join('');
+}
+
+function renderHero(){
+  const rows=filtered('st'),c=count(rows,r=>r.st),n=rows.length;
+  $('total').textContent=n.toLocaleString('th-TH');
+  $('pipe').innerHTML=ST.map(s=>`<button class="seg${F.st&&F.st!==s.k?' dim':''}" style="flex-grow:${c[s.k]||0};background:${col(s.k)};${c[s.k]?'':'display:none'}" data-st="${s.k}" aria-label="${stLabel(s.k)} ${c[s.k]||0} ราย" aria-pressed="${F.st===s.k}"></button>`).join('');
+  $('stats').innerHTML=ST.map(s=>`<button class="stat" data-st="${s.k}" aria-pressed="${F.st===s.k}"><div class="k"><span class="dot" style="background:${col(s.k)}"></span>${stLabel(s.k)}</div><div class="v">${c[s.k]||0}</div><div class="pc">${n?((c[s.k]||0)/n*100).toFixed(1):0}%</div></button>`).join('');
+}
+function barList(el,keys,rows,fn,key,active){
+  const c={};rows.forEach(r=>{const k=fn(r);(c[k]=c[k]||[]).push(r)});
+  const list=keys.filter(k=>c[k]);const max=Math.max(1,...list.map(k=>c[k].length));
+  el.innerHTML=list.map(k=>`<button class="bar" data-${key}="${esc(k)}" aria-pressed="${active===k}"><span class="lb">${esc(k)}</span><span class="tr" style="width:${Math.max(4,c[k].length/max*100)}%">${stacked(c[k])}</span><span class="n">${c[k].length}</span></button>`).join('')||'<p class="muted">ไม่มีข้อมูลตามตัวกรองนี้</p>';
+}
+function renderMonths(){
+  const rows=filtered().filter(r=>r.d);const c={};
+  rows.forEach(r=>{const k=r.d.slice(0,7);(c[k]=c[k]||[]).push(r)});
+  const keys=Object.keys(c).sort();if(!keys.length){$('months').innerHTML='<p class="muted">ไม่มีข้อมูลวันที่ส่ง</p>';return}
+  // fill gaps
+  const all=[];let [y,m]=keys[0].split('-').map(Number);const [ey,em]=keys.at(-1).split('-').map(Number);
+  while(y<ey||(y===ey&&m<=em)){all.push(`${y}-${String(m).padStart(2,'0')}`);m++;if(m>12){m=1;y++}}
+  const max=Math.max(...all.map(k=>(c[k]||[]).length));
+  $('months').innerHTML=all.map((k,i)=>{const rs=c[k]||[],[yy,mm]=k.split('-');const fy=(+yy===2568&&+mm>=10)||(+yy===2569&&+mm<=9);
+    const cc=count(rs,r=>r.st);
+    const st=ST.map(s=>cc[s.k]?`<i style="height:${cc[s.k]/max*130}px;background:${col(s.k)};${fy?'':'opacity:.45'}"></i>`:'').join('');
+    return `<div class="col${fy?' fy':''}" title="${TM[+mm]} ${yy}: ${rs.length} ราย"><span class="c">${rs.length||''}</span><div class="stack">${st}</div><span class="m">${TM[+mm]}</span><span class="y">${(+mm===1||i===0)?yy.slice(2):''}</span></div>`}).join('');
+  $('legend').innerHTML=ST.map(s=>`<span><span class="dot" style="background:${col(s.k)}"></span>${stLabel(s.k)}</span>`).join('');
+}
+function renderFollow(){
+  const rows=filtered('st').filter(r=>r.st==='แก้ไข');
+  const over=[],wait=[],sent=[];
+  rows.forEach(r=>{if(r.sent)sent.push(r);else if(r.due&&r.due<TODAY)over.push(r);else wait.push(r)});
+  $('fuSub').textContent=`${rows.length} รายที่ได้รับมติให้ปรับปรุงแก้ไข`;
+  $('fuTop').innerHTML=`<div class="over"><b>${over.length}</b><small>เลยกำหนดส่ง ยังไม่ส่งแก้ไข</small></div><div><b>${wait.length}</b><small>รอส่งเอกสารแก้ไข ยังไม่ถึงกำหนด</small></div><div class="sent"><b>${sent.length}</b><small>ส่งแก้ไขแล้ว รอพิจารณาซ้ำ</small></div>`;
+  const list=[...over.sort((a,b)=>a.due<b.due?-1:1),...wait.sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1),...sent];
+  $('fuList').innerHTML=list.map(r=>{let w;
+    if(r.sent)w=`<span class="muted">ส่งแก้ไข ${fmtD(r.sent)}</span>`;
+    else if(r.due&&r.due<TODAY)w=`<span class="late">เลยกำหนด ${days(r.due,TODAY)} วัน</span><br><span class="muted">ครบ ${fmtD(r.due)}</span>`;
+    else if(r.due)w=`เหลือ ${days(TODAY,r.due)} วัน<br><span class="muted">ครบ ${fmtD(r.due)}</span>`;
+    else w='<span class="muted">ไม่ระบุวันครบ</span>';
+    return `<li><span class="who">${esc(r.n)}</span><span class="when">${w}</span><span class="meta">${esc(r.g==='แพทย์'?'แพทย์ '+r.s:r.g)}, ${esc(r.u)}, แก้ไข${esc(r.rv)}</span></li>`}).join('')||'<li class="muted">ไม่มีรายที่อยู่ระหว่างแก้ไขตามตัวกรองนี้</li>';
+}
+function renderPanels(){
+  const rows=filtered().filter(r=>r.g==='พยาบาลวิชาชีพ'&&r.k);
+  const c={};rows.forEach(r=>(c[r.k]=c[r.k]||[]).push(r));
+  $('panels8').innerHTML=[1,2,3,4,5,6,7,8].map(k=>{const rs=c[k]||[];const w=rs.filter(r=>r.st!=='ผ่าน').length;
+    return `<div class="pn"><div class="t">คณะที่ ${k}</div><div class="v">${rs.length}</div><div class="t">ค้าง ${w} ราย</div><div class="mini">${stacked(rs)}</div></div>`}).join('');
+}
+function renderTable(){
+  const rows=filtered().slice().sort((a,b)=>{const x=a[sortKey]||'',y=b[sortKey]||'';return (x>y?1:x<y?-1:0)*sortDir});
+  $('tblCount').textContent=`${rows.length} ราย เรียงตาม${{n:'ชื่อ',p:'จังหวัด',d:'วันที่ส่ง',st:'สถานะ'}[sortKey]} คลิกแถวเพื่อดูชื่อเรื่อง`;
+  const show=rows.slice(0,limit);
+  $('tbody').innerHTML=show.map((r,i)=>{const id=DATA.indexOf(r);const open=openRow===id;
+    const main=`<tr class="r" data-id="${id}" tabindex="0" aria-expanded="${open}"><td>${esc(r.n)}</td><td>${esc(r.g==='แพทย์'?'แพทย์ '+r.s:(r.s&&r.s!=='—'?r.s:r.g))}</td><td class="hide-m muted">${esc(r.u)}</td><td>${esc(r.p)}</td><td class="nowrap">${fmtD(r.d)}</td><td><span class="pill"><span class="dot" style="background:${col(r.st)}"></span>${stLabel(r.st)}${r.pr?` <span class="muted">ครั้งที่ ${r.pr}</span>`:''}</span></td></tr>`;
+    if(!open)return main;
+    const dl=[['ชื่อเรื่อง',r.t],['หน่วยงาน',r.u],['กรรมการหลัก',r.c],r.k?['คณะกรรมการ','คณะที่ '+r.k]:null,r.rd?['รอบพิจารณา','รอบ '+r.rd]:null,r.rv?['ประเภทการแก้ไข',r.rv]:null,r.due?['ครบกำหนดส่งแก้ไข',fmtD(r.due)+(r.sent?' (ส่งแล้ว '+fmtD(r.sent)+')':'')]:null,r.pub?['การเผยแพร่',r.pub]:null,r.sc?['คะแนนรวม',r.sc+(r.gr?' (ข้อเสนอแนวคิดระดับ'+r.gr+')':'')]:null].filter(x=>x&&x[1]);
+    return main+`<tr class="detail"><td colspan="6"><dl>${dl.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></td></tr>`}).join('')||'<tr><td colspan="6" class="muted">ไม่พบรายชื่อตามตัวกรองนี้ ลองล้างตัวกรองหรือเปลี่ยนคำค้น</td></tr>';
+  $('more').style.display=rows.length>limit?'':'none';
+  $('more').textContent=`แสดงเพิ่ม (อีก ${rows.length-limit} ราย)`;
+}
+function renderFilters(){
+  const base=filtered('g'),c=count(base,r=>r.g);
+  $('groupChips').innerHTML=`<button class="chip" data-g="" aria-pressed="${!F.g}">ทุกสายงาน</button>`+GROUPS.map(g=>`<button class="chip" data-g="${g}" aria-pressed="${F.g===g}">${g} <span class="muted">${c[g]||0}</span></button>`).join('');
+  const bits=[F.st&&stLabel(F.st),F.g,F.spec&&'สาขา'+F.spec,F.p&&'จ.'+F.p,F.q&&`“${F.q}”`].filter(Boolean);
+  $('activeNote').textContent=bits.length?'กำลังกรอง: '+bits.join(' / '):'';
+  $('totalLabel').textContent=bits.length?'ผลงานตามตัวกรอง':'ผลงานที่ยื่นขอรับการประเมิน';
+}
+function renderSurvey(){
+  const R=SURVEY.rows.filter(r=>r.total>0).sort((a,b)=>b.total-a.total);
+  const t=R.reduce((s,r)=>({n:s.n+r.total,p:s.p+r.p}),{n:0,p:0});
+  $('svTotal').textContent=t.n.toLocaleString('th-TH');
+  $('svLabel').textContent=`ผลงานสะสม ผ่านแล้ว ${t.p.toLocaleString('th-TH')} ราย (${(t.p/t.n*100).toFixed(1)}%)`;
+  const max=Math.log10(R[0].total+1);
+  $('survey').innerHTML=R.map(r=>{const seg=[['ผ่าน',r.p],['แก้ไข',r.e],['ไม่ผ่าน',r.f]].map(([k,v])=>v?`<i style="width:${v/r.total*100}%;background:${col(k)}"></i>`:'').join('');
+    return `<div class="bar" title="ผ่าน ${r.p} / แก้ไข ${r.e} / ไม่ผ่าน ${r.f}"><span class="lb">${esc(r.name)}</span><span class="tr" style="width:${Math.max(6,Math.log10(r.total+1)/max*100)}%">${seg}</span><span class="n">${r.total}</span></div>`}).join('');
+  const notes=SURVEY.notes.filter(n=>n.startsWith('ปัญหา')||n.startsWith('ข้อเสนอแนะ'));
+  $('svNotes').innerHTML=notes.map(n=>{const[a,...b]=n.split(':');return `<b>${esc(a.trim())}</b> ${esc(b.join(':').trim())}`}).join('<br>')+'<br><span>ความยาวแถบใช้สเกลลอการิทึมเพื่อให้สายงานที่มีจำนวนน้อยยังมองเห็นได้</span>';
+}
+function render(){
+  renderFilters();renderHero();
+  barList($('byGroup'),GROUPS,filtered('g'),r=>r.g,'g',F.g);
+  barList($('byProv'),[...PROVS,'ไม่ระบุ'],filtered('p'),r=>r.p,'p',F.p);
+  const sp=filtered('spec').filter(r=>r.g==='แพทย์');const sc=count(sp,r=>r.s);
+  barList($('bySpec'),Object.keys(sc).sort((a,b)=>sc[b]-sc[a]),sp,r=>r.s,'spec',F.spec);
+  renderMonths();renderFollow();renderPanels();renderTable();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-st],[data-g],[data-p],[data-spec],[data-sort],tr.r');if(!t)return;
+  if(t.matches('tr.r')){const id=+t.dataset.id;openRow=openRow===id?null:id;renderTable();return}
+  if(t.dataset.sort){const k=t.dataset.sort;sortDir=sortKey===k?-sortDir:(k==='d'?-1:1);sortKey=k;renderTable();return}
+  if(t.dataset.st!==undefined){F.st=F.st===t.dataset.st?null:t.dataset.st}
+  else if(t.dataset.g!==undefined){const g=t.dataset.g||null;F.g=F.g===g?null:g;if(F.g!=='แพทย์')F.spec=null}
+  else if(t.dataset.p!==undefined){F.p=F.p===t.dataset.p?'':t.dataset.p;$('prov').value=F.p}
+  else if(t.dataset.spec!==undefined){F.spec=F.spec===t.dataset.spec?null:t.dataset.spec;if(F.spec)F.g='แพทย์'}
+  limit=40;render();
+});
+document.addEventListener('keydown',e=>{const t=e.target.closest('tr.r');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
+$('prov').onchange=e=>{F.p=e.target.value;limit=40;render()};
+let qt;$('q').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;limit=40;render()},150)};
+$('reset').onclick=()=>{Object.assign(F,{g:null,p:'',st:null,q:'',spec:null});$('q').value='';$('prov').value='';limit=40;render()};
+$('more').onclick=()=>{limit+=60;renderTable()};
+$('theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('theme',r.dataset.theme)}catch(_){}};
+try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(_){}
+async function init(){
+  try{
+    const res=await fetch('data.json',{cache:'no-cache'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    ({DATA,SURVEY,GROUPS,PROVS}=await res.json());
+  }catch(err){
+    document.body.insertAdjacentHTML('afterbegin',`<div role="alert" style="margin:16px;padding:12px 16px;border:1px solid var(--fail,#c33);border-radius:8px;background:var(--bg,#fff);color:inherit">โหลดข้อมูล <b>data.json</b> ไม่สำเร็จ (${esc(err.message)})<br>หากเปิดไฟล์โดยตรงจากเครื่อง (file://) เบราว์เซอร์จะไม่อนุญาตให้โหลดข้อมูล ให้เปิดผ่านเว็บเซิร์ฟเวอร์ เช่น <code>python -m http.server</code> ในโฟลเดอร์นี้ แล้วเข้า http://localhost:8000</div>`);
+    console.error(err);return;
+  }
+  $('prov').innerHTML='<option value="">ทุกจังหวัด</option>'+PROVS.map(p=>`<option>${p}</option>`).join('');
+  renderSurvey();render();
+}
+init();
+</script>
+</body>
+</html>
