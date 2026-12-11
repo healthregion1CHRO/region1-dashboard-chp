@@ -145,6 +145,12 @@ const API = {
   login(org, code) {
     if (org !== REGION && orgNames().indexOf(org) < 0) throw E('bad_org');
     failCheck_(org);
+    if (org === REGION) {              // เขต = ผู้ดูแลระบบ: ใช้รหัสเขต 8 หลัก หรือรหัสผู้ดูแลในแผ่นงาน "อ่านก่อน"
+      const want = wantHash_(org), real = P.getProperty('ADMIN_PASSWORD');
+      const ok = (want && hash_(org, code) === want) || (real && String(code).trim() === real);
+      if (!ok) { failAdd_(org); throw E(want || real ? 'bad_code' : 'no_code'); }
+      return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
+    }
     const want = wantHash_(org);
     if (!want) throw E('no_code');
     if (hash_(org, code) !== want) { failAdd_(org); throw E('bad_code'); }

@@ -99,8 +99,6 @@ textarea{min-height:84px;resize:vertical}
 .lbox .btn{width:100%;justify-content:center;min-height:48px;border-radius:10px;font-size:16px}
 .lbox .btn.pri{font-weight:600;margin-top:4px;transition:background .15s}.lbox .btn.pri:hover{background:#095a3a}
 .lbox .btn.pri:active{transform:translateY(1px)}
-.lbox #lgAdmin{margin-top:8px}
-.ladm{display:grid;gap:6px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px}.ladm label{margin-top:0}
 .lhelp{margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--gsoft);color:var(--ink);font-size:14px;line-height:1.55;display:flex;gap:10px}
 .lhelp svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--g2)}
 @media(max-width:780px){.lwrap{grid-template-columns:minmax(0,1fr);border-radius:18px}.lside{padding:24px 22px 20px;gap:10px}.lart{display:none}.ltitle{font-size:clamp(22px,6vw,26px)}.lbox{padding:28px 22px 24px}.lbox h1{font-size:24px}}
@@ -255,11 +253,9 @@ legend{font-weight:600;padding:0 6px}
     <p class="lsub">เลือกหน่วยงานของท่าน แล้วกรอกรหัสผ่านหน่วยงาน</p>
     <label for="lgOrg">หน่วยงาน</label><select id="lgOrg" required></select>
     <label for="lgCode">รหัสผ่านหน่วยงาน (8 หลัก)</label>
-    <div class="lpw"><input type="password" id="lgCode" required autocomplete="off" maxlength="8" inputmode="numeric" placeholder="••••••••"><button type="button" id="lgEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="lpw"><input type="password" id="lgCode" autocomplete="off" maxlength="8" inputmode="numeric" placeholder="••••••••"><button type="button" id="lgEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <p class="lerr" id="lgErr" role="alert"></p>
     <button class="btn pri" type="submit" id="lgGo">เข้าสู่ระบบ</button>
-    <button class="btn" type="button" id="lgAdmin" hidden>เข้าในฐานะผู้ดูแลระบบ</button>
-    <div id="lgAdmBox" class="ladm" hidden><label for="lgAdmPw">รหัสผ่านผู้ดูแลระบบ</label><input type="password" id="lgAdmPw" autocomplete="off"><button class="btn pri" type="button" id="lgAdmGo">เข้าสู่ระบบผู้ดูแล</button></div>
     <div class="lhelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>ยังไม่มีรหัสผ่านหรือลืมรหัสผ่าน ติดต่อผู้ดูแลระบบระดับเขตเพื่อออกรหัสใหม่ เมื่อเข้าระบบแล้วเปลี่ยนรหัสผ่านเองได้ที่ปุ่ม “เปลี่ยนรหัสผ่าน”</span></div>
   </form>
  </div>
@@ -1002,22 +998,21 @@ function applySession(){
   $('#whoBox').hidden=!gateOn||!SESS;$('#pwBtn').hidden=!SESS||SESS.h==='admin';if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
   $$('#nav a').forEach(a=>{a.hidden=!tabOK(a.dataset.t)});
   if(SESS&&!isRegion()){myOrg=SESS.org.startsWith('สสจ.')?'':SESS.org;RF.prov=myOrg;RS.org=myOrg}
-  if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';$('#lgAdmin').hidden=!(isAdmin||(db&&db.remote))}
+  if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';lgCodeMode()}
   applyDemo();route();
 }
 function setSess(org,h,tk,adm){SESS={org,h:h||'',at:Date.now()};if(tk){SESS.tk=tk;SESS.adm=!!adm}ls.set('sess',SESS);if(db&&!readOnly){const n=new Date();db.doc('logins/'+orgKey(org)).set({org,d:todayBE(),t:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.',at:Date.now()}).catch(()=>{})}applySession();toast('เข้าสู่ระบบ: '+orgLabel(org))}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const org=$('#lgOrg').value,code=$('#lgCode').value;$('#lgErr').textContent='';
   if(!org){$('#lgErr').textContent='กรุณาเลือกหน่วยงาน';return}
-  if(db&&db.remote){$('#lgGo').disabled=true;try{const r=await db.login(org,code);$('#lgCode').value='';$('#lgCode').type='password';isAdmin=false;MYID='org_'+orgKey(org);setSess(org,r.h,r.token,false)}catch(x){$('#lgErr').textContent=remoteErr(x);$('#lgCode').select()}finally{$('#lgGo').disabled=false}return}
+  if(db&&db.remote){$('#lgGo').disabled=true;try{const r=await db.login(org,code);$('#lgCode').value='';$('#lgCode').type='password';isAdmin=!!r.adm;MYID=r.adm?'admin':'org_'+orgKey(org);setSess(org,r.h,r.token,!!r.adm)}catch(x){$('#lgErr').textContent=remoteErr(x);$('#lgCode').select()}finally{$('#lgGo').disabled=false}return}
+  if(org===REGION&&isAdmin){$('#lgCode').value='';setSess(REGION,'admin');return}
   if(!ACC||PWO===null){$('#lgErr').textContent='กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่แล้วลองอีกครั้ง';return}
   const want=wantHash(org);if(!want){$('#lgErr').textContent='หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต';return}
   const h=await hashCode(org,code);if(h!==want){$('#lgErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#lgCode').select();return}
   $('#lgCode').value='';$('#lgCode').type='password';setSess(org,h)});
 $('#lgEye').addEventListener('click',()=>{const i=$('#lgCode'),show=i.type==='password';i.type=show?'text':'password';$('#lgEye').setAttribute('aria-pressed',String(show));$('#lgEye').setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน');i.focus()});
-$('#lgAdmin').addEventListener('click',()=>{if(db&&db.remote){const b=$('#lgAdmBox');b.hidden=!b.hidden;if(!b.hidden)$('#lgAdmPw').focus();return}if(isAdmin)setSess(REGION,'admin')});
-$('#lgAdmGo').addEventListener('click',async()=>{if(!db||!db.remote)return;$('#lgErr').textContent='';$('#lgAdmGo').disabled=true;
-  try{const r=await db.adminLogin($('#lgAdmPw').value);$('#lgAdmPw').value='';$('#lgAdmBox').hidden=true;isAdmin=true;MYID='admin';setSess(REGION,'admin',r.token,true)}catch(x){$('#lgErr').textContent=remoteErr(x);$('#lgAdmPw').select()}finally{$('#lgAdmGo').disabled=false}});
-$('#lgAdmPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#lgAdmGo').click()}});
+function lgCodeMode(){const reg=$('#lgOrg').value===REGION&&db&&db.remote,i=$('#lgCode');i.maxLength=reg?64:8;i.inputMode=reg?'text':'numeric'}
+$('#lgOrg').addEventListener('change',lgCodeMode);
 $('#logoutBtn').addEventListener('click',()=>{if(db&&db.remote){db.logout();isAdmin=false;MYID=null}SESS=null;ls.set('sess',null);applySession()});
 function checkSess(){if(!SESS||!gateOn)return;if(SESS.h==='admin'){if(!isAdmin){SESS=null;ls.set('sess',null)}return}
   if(!ACC||PWO===null)return;const want=wantHash(SESS.org);if(want!==SESS.h){SESS=null;ls.set('sess',null);toast('รหัสผ่านของหน่วยงานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่')}}
