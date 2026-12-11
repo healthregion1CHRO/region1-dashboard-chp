@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ระบบทะเบียนประเมินผลงาน เขต 1</title>
-<meta name="claude:search" content="A registry dashboard for tracking performance-evaluation requests across a regional health network. Units sign in with an organisation password, then review lists, due dates, statuses and import spreadsheets. Green sidebar layout with tables and status pills, like a shared government ledger or case tracker.">
+<meta name="claude:search" content="A registry dashboard for tracking performance-evaluation requests across a regional health network. Units sign in with an organisation password (data kept in a shared Google Sheet when opened outside Claude), then review lists, due dates, statuses and import spreadsheets. Green sidebar layout with tables and status pills, like a shared government ledger or case tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -100,6 +100,7 @@ textarea{min-height:84px;resize:vertical}
 .lbox .btn.pri{font-weight:600;margin-top:4px;transition:background .15s}.lbox .btn.pri:hover{background:#095a3a}
 .lbox .btn.pri:active{transform:translateY(1px)}
 .lbox #lgAdmin{margin-top:8px}
+.ladm{display:grid;gap:6px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px}.ladm label{margin-top:0}
 .lhelp{margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--gsoft);color:var(--ink);font-size:14px;line-height:1.55;display:flex;gap:10px}
 .lhelp svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--g2)}
 @media(max-width:780px){.lwrap{grid-template-columns:minmax(0,1fr);border-radius:18px}.lside{padding:24px 22px 20px;gap:10px}.lart{display:none}.ltitle{font-size:clamp(22px,6vw,26px)}.lbox{padding:28px 22px 24px}.lbox h1{font-size:24px}}
@@ -258,6 +259,7 @@ legend{font-weight:600;padding:0 6px}
     <p class="lerr" id="lgErr" role="alert"></p>
     <button class="btn pri" type="submit" id="lgGo">เข้าสู่ระบบ</button>
     <button class="btn" type="button" id="lgAdmin" hidden>เข้าในฐานะผู้ดูแลระบบ</button>
+    <div id="lgAdmBox" class="ladm" hidden><label for="lgAdmPw">รหัสผ่านผู้ดูแลระบบ</label><input type="password" id="lgAdmPw" autocomplete="off"><button class="btn pri" type="button" id="lgAdmGo">เข้าสู่ระบบผู้ดูแล</button></div>
     <div class="lhelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>ยังไม่มีรหัสผ่านหรือลืมรหัสผ่าน ติดต่อผู้ดูแลระบบระดับเขตเพื่อออกรหัสใหม่ เมื่อเข้าระบบแล้วเปลี่ยนรหัสผ่านเองได้ที่ปุ่ม “เปลี่ยนรหัสผ่าน”</span></div>
   </form>
  </div>
@@ -1000,19 +1002,23 @@ function applySession(){
   $('#whoBox').hidden=!gateOn||!SESS;$('#pwBtn').hidden=!SESS||SESS.h==='admin';if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
   $$('#nav a').forEach(a=>{a.hidden=!tabOK(a.dataset.t)});
   if(SESS&&!isRegion()){myOrg=SESS.org.startsWith('สสจ.')?'':SESS.org;RF.prov=myOrg;RS.org=myOrg}
-  if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';$('#lgAdmin').hidden=!isAdmin}
+  if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';$('#lgAdmin').hidden=!(isAdmin||(db&&db.remote))}
   applyDemo();route();
 }
-function setSess(org,h){SESS={org,h:h||'',at:Date.now()};ls.set('sess',SESS);if(db&&!readOnly){const n=new Date();db.doc('logins/'+orgKey(org)).set({org,d:todayBE(),t:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.',at:Date.now()}).catch(()=>{})}applySession();toast('เข้าสู่ระบบ: '+orgLabel(org))}
+function setSess(org,h,tk,adm){SESS={org,h:h||'',at:Date.now()};if(tk){SESS.tk=tk;SESS.adm=!!adm}ls.set('sess',SESS);if(db&&!readOnly){const n=new Date();db.doc('logins/'+orgKey(org)).set({org,d:todayBE(),t:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.',at:Date.now()}).catch(()=>{})}applySession();toast('เข้าสู่ระบบ: '+orgLabel(org))}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const org=$('#lgOrg').value,code=$('#lgCode').value;$('#lgErr').textContent='';
   if(!org){$('#lgErr').textContent='กรุณาเลือกหน่วยงาน';return}
+  if(db&&db.remote){$('#lgGo').disabled=true;try{const r=await db.login(org,code);$('#lgCode').value='';$('#lgCode').type='password';isAdmin=false;MYID='org_'+orgKey(org);setSess(org,r.h,r.token,false)}catch(x){$('#lgErr').textContent=remoteErr(x);$('#lgCode').select()}finally{$('#lgGo').disabled=false}return}
   if(!ACC||PWO===null){$('#lgErr').textContent='กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่แล้วลองอีกครั้ง';return}
   const want=wantHash(org);if(!want){$('#lgErr').textContent='หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต';return}
   const h=await hashCode(org,code);if(h!==want){$('#lgErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#lgCode').select();return}
   $('#lgCode').value='';$('#lgCode').type='password';setSess(org,h)});
 $('#lgEye').addEventListener('click',()=>{const i=$('#lgCode'),show=i.type==='password';i.type=show?'text':'password';$('#lgEye').setAttribute('aria-pressed',String(show));$('#lgEye').setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน');i.focus()});
-$('#lgAdmin').addEventListener('click',()=>{if(isAdmin)setSess(REGION,'admin')});
-$('#logoutBtn').addEventListener('click',()=>{SESS=null;ls.set('sess',null);applySession()});
+$('#lgAdmin').addEventListener('click',()=>{if(db&&db.remote){const b=$('#lgAdmBox');b.hidden=!b.hidden;if(!b.hidden)$('#lgAdmPw').focus();return}if(isAdmin)setSess(REGION,'admin')});
+$('#lgAdmGo').addEventListener('click',async()=>{if(!db||!db.remote)return;$('#lgErr').textContent='';$('#lgAdmGo').disabled=true;
+  try{const r=await db.adminLogin($('#lgAdmPw').value);$('#lgAdmPw').value='';$('#lgAdmBox').hidden=true;isAdmin=true;MYID='admin';setSess(REGION,'admin',r.token,true)}catch(x){$('#lgErr').textContent=remoteErr(x);$('#lgAdmPw').select()}finally{$('#lgAdmGo').disabled=false}});
+$('#lgAdmPw').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#lgAdmGo').click()}});
+$('#logoutBtn').addEventListener('click',()=>{if(db&&db.remote){db.logout();isAdmin=false;MYID=null}SESS=null;ls.set('sess',null);applySession()});
 function checkSess(){if(!SESS||!gateOn)return;if(SESS.h==='admin'){if(!isAdmin){SESS=null;ls.set('sess',null)}return}
   if(!ACC||PWO===null)return;const want=wantHash(SESS.org);if(want!==SESS.h){SESS=null;ls.set('sess',null);toast('รหัสผ่านของหน่วยงานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่')}}
 const genCode=()=>{const u=crypto.getRandomValues(new Uint32Array(8));return [...u].map(x=>String(x%10)).join('')};
@@ -1400,15 +1406,17 @@ function banner(html){$('#banner').innerHTML=html?`<div class="warn" style="marg
 async function boot(){
   route();
   const C=window.claude;
-  if(!C||!C.use){await fallback('เปิดหน้านี้ใน claude.ai เพื่อใช้ฐานข้อมูลร่วม — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
+  if(!C||!C.use){if(REMOTE_URL){bootRemote();return}await fallback('เปิดหน้านี้ใน claude.ai เพื่อใช้ฐานข้อมูลร่วม — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
   C.use('downloads').then(x=>{dl=x});
   db=await C.use('db');
   if(!db){await fallback('เชื่อมต่อฐานข้อมูลร่วมไม่ได้ — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
   try{const u=await C.use('user');try{MYID=u&&u.id?String(await u.id()):null}catch(_){}if(u&&u.can){const w=await u.can('data.write');if(w===false){readOnly=true}}if(u&&u.canEdit)isAdmin=!!(await u.canEdit())}catch(e){}
-  gateOn=true;applySession();
+  gateOn=true;applySession();attach();
+}
+function attach(){
   db.collection('logins').onSnapshot(s=>{LOGINS=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));rerender()},()=>{});
   db.collection('pw').onSnapshot(s=>{PWO=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));checkSess();applySession();rerender()},()=>{PWO=PWO||{};checkSess()});
-  if(isAdmin)db.collection('pwview').onSnapshot(s=>{PVW=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(MYID&&PVW[MYID])PVMINE={...(PVW[MYID].codes||{})};renderAccess()},()=>{PVW=null});
+  if(isAdmin||db.remote)db.collection('pwview').onSnapshot(s=>{PVW=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(MYID&&PVW[MYID])PVMINE={...(PVW[MYID].codes||{})};renderAccess()},()=>{PVW=null});
   db.doc('access/codes').onSnapshot(s=>{ACC=s.exists?s.data():{codes:{}};checkSess();applySession();rerender()},()=>{});
   const tm=setTimeout(()=>{$('#store').textContent='ยังเชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลอาจไม่เป็นปัจจุบัน'},10000);
   db.collection('recs').onSnapshot(s=>{clearTimeout(tm);RALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();ready=!s.metadata.fromCache||RALL.size>0;
@@ -1423,6 +1431,50 @@ async function boot(){
   db.doc('cfg/budget').onSnapshot(s=>{BUD=s.exists?JSON.parse(JSON.stringify(s.data())):{rounds:[]};rerender()},()=>{});
 }
 let firstPick=false;
+/* ---------- ฐานข้อมูล Google Sheets (เปิดนอก claude.ai เช่น GitHub Pages) ---------- */
+const REMOTE_URL='https://script.google.com/macros/s/AKfycbwmfus7jDieMCQG3EvJV9v3kgIwuBu3ozpKoFA775hKHWHROyx_e7ncVKyCzAenETg4/exec';
+function remoteErr(x){const c=x&&x.code;return c==='bad_code'?'รหัสผ่านไม่ถูกต้อง':c==='no_code'?'หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต':c==='locked'?'ใส่รหัสผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่':c==='bad_org'?'ไม่พบหน่วยงานนี้':'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่อีกครั้ง'}
+function remoteDb(url){
+  const cache=new Map(),subs=[];let token=null,rev=0,timer=null,q=new Map(),waits=[],flushT=null,busy=false,syncing=null;
+  const clone=v=>v==null?v:JSON.parse(JSON.stringify(v)),parent=p=>p.slice(0,p.lastIndexOf('/')),leaf=p=>p.slice(p.lastIndexOf('/')+1),isChunk=p=>/^posdb\/[^/]+_c\d+$/.test(p);
+  async function call(fn,...args){let j;try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});j=await r.json()}catch(e){const x=new Error('network');x.code='network';throw x}
+    if(j.error){const x=new Error(j.error);x.code=j.code||'error';if(x.code==='auth'&&token){token=null;clearTimeout(timer);api.onAuthLost&&api.onAuthLost()}throw x}return j.result}
+  const docSnap=p=>({id:leaf(p),exists:cache.has(p),data:()=>clone(cache.get(p))});
+  const colSnap=c=>{const docs=[];for(const[p,d]of cache)if(parent(p)===c)docs.push({id:leaf(p),data:()=>clone(d)});return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}}};
+  function emit(paths){for(const s of [...subs]){if(paths&&!paths.some(p=>s.doc?p===s.key:parent(p)===s.key))continue;try{s.cb(s.doc?docSnap(s.key):colSnap(s.key))}catch(e){console.error(e)}}}
+  function sync(){if(!token)return Promise.resolve();if(syncing)return syncing;syncing=(async()=>{try{const r=await call('sync',token,rev);if(!token)return;
+    if(r.full)for(const p of [...cache.keys()])if(!q.has(p))cache.delete(p);
+    const ch=[];for(const x of r.docs){if(q.has(x.p))continue;if(x.d==null)cache.delete(x.p);else cache.set(x.p,x.d);ch.push(x.p)}
+    rev=r.rev;if(r.full)emit(null);else if(ch.length)emit(ch);api.online=true}catch(e){api.online=false}finally{syncing=null}})();return syncing}
+  function loop(){clearTimeout(timer);if(!token)return;timer=setTimeout(async()=>{if(!document.hidden)await sync();loop()},15000)}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token)sync()});
+  function flushSoon(){clearTimeout(flushT);flushT=setTimeout(flush,250)}
+  async function flush(){if(busy){flushSoon();return}const w=waits;waits=[];if(!q.size){w.forEach(x=>x.ok());return}
+    busy=true;const ops=[...q].map(([p,d])=>({p,d}));q=new Map();
+    try{let batch=[],size=0;for(const o of ops){const n=JSON.stringify(o).length;if(batch.length&&size+n>3e6){await call('write',token,batch);batch=[];size=0}batch.push(o);size+=n}
+      if(batch.length)await call('write',token,batch);w.forEach(x=>x.ok());sync()}
+    catch(e){w.forEach(x=>x.no(e));rev=0;sync()}
+    finally{busy=false;if(q.size||waits.length)flushSoon()}}
+  const settle=()=>new Promise((ok,no)=>{waits.push({ok,no});flushSoon()});
+  function write(p,d){if(!isChunk(p)){if(d==null)cache.delete(p);else cache.set(p,clone(d));emit([p])}q.set(p,d==null?null:clone(d));return settle()}
+  async function getDoc(p){if(q.size||busy)await settle().catch(()=>{});const r=await call('get',token,p);if(!isChunk(p)){if(r.exists)cache.set(p,r.d);else cache.delete(p)}return{id:leaf(p),exists:!!r.exists,data:()=>clone(r.d)}}
+  const sub=(key,doc,cb)=>{const s={key,doc,cb};subs.push(s);if(token&&rev)cb(doc?docSnap(key):colSnap(key));return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}};
+  const start=async t=>{token=t;rev=0;await sync();loop()};
+  const api={remote:true,online:true,onAuthLost:null,
+    collection:c=>({onSnapshot:(cb)=>sub(c,false,cb),get:async()=>{if(q.size||busy)await settle().catch(()=>{});const r=await call('list',token,c);return{docs:r.map(x=>({id:leaf(x.p),data:()=>clone(x.d)})),size:r.length,empty:!r.length}}}),
+    doc:p=>({onSnapshot:(cb)=>sub(p,true,cb),get:()=>getDoc(p),set:d=>write(p,d),delete:()=>write(p,null)}),
+    async login(org,code){const r=await call('login',org,code);await start(r.token);return r},
+    async adminLogin(pw){const r=await call('adminLogin',pw);await start(r.token);return r},
+    resume:t=>start(t),
+    logout(){const t=token;token=null;rev=0;clearTimeout(timer);cache.clear();if(t)call('logout',t).catch(()=>{})}};
+  return api}
+function bootRemote(){
+  db=remoteDb(REMOTE_URL);readOnly=false;
+  dl={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}};
+  db.onAuthLost=()=>{if(SESS){SESS=null;ls.set('sess',null);isAdmin=false;MYID=null;applySession();toast('หมดเวลาเข้าสู่ระบบ กรุณาเข้าสู่ระบบใหม่')}};
+  if(SESS&&SESS.tk){isAdmin=!!SESS.adm;MYID=SESS.adm?'admin':'org_'+orgKey(SESS.org);db.resume(SESS.tk)}else if(SESS){SESS=null;ls.set('sess',null)}
+  gateOn=true;applySession();attach();
+}
 async function fallback(msg){readOnly=true;banner(esc(msg));
   try{const D=await (await fetch('data.json')).json();R=new Map(D.recs.map((r,i)=>{const id='R'+String(i+1).padStart(4,'0');return [id,{id,sh:r.sh,name:r.name,unit:r.unit,prov:r.prov,recv:r.recv,st:r.st,pr:r.pr,title:r.title,idea:r.idea,hist:r.hist,src:`${r.sh} / แถว ${r.row}`,cm:r.cm,r1:r.r1,r2:r.r2,due1:r.due1,fix1:r.fix1,toCom:r.toCom}]}));
     M=new Map();for(const[sh,L]of Object.entries(D.meet))for(const m of L){const id=sh+m.d;M.set(id,{id,sh,round:m.r,date:m.d})}
