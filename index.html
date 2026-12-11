@@ -995,7 +995,7 @@ const scopeOrgs=()=>isRegion()?ORG_NAMES:SESS.org.startsWith('สสจ.')?ORG_N
 async function hashCode(org,code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('reg1|'+org+'|'+String(code).trim().toUpperCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function applySession(){
   const locked=gateOn&&!SESS;document.body.classList.toggle('locked',locked);$('#login').hidden=!locked;
-  $('#whoBox').hidden=!gateOn||!SESS;$('#pwBtn').hidden=!SESS||SESS.h==='admin';if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
+  $('#whoBox').hidden=!gateOn||!SESS;$('#pwBtn').hidden=!SESS||(SESS.h==='admin'&&!(SESS.adm&&db&&db.remote));if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
   $$('#nav a').forEach(a=>{a.hidden=!tabOK(a.dataset.t)});
   if(SESS&&!isRegion()){myOrg=SESS.org.startsWith('สสจ.')?'':SESS.org;RF.prov=myOrg;RS.org=myOrg}
   if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';lgCodeMode()}
@@ -1017,9 +1017,19 @@ $('#logoutBtn').addEventListener('click',()=>{if(db&&db.remote){db.logout();isAd
 function checkSess(){if(!SESS||!gateOn)return;if(SESS.h==='admin'){if(!isAdmin){SESS=null;ls.set('sess',null)}return}
   if(!ACC||PWO===null)return;const want=wantHash(SESS.org);if(want!==SESS.h){SESS=null;ls.set('sess',null);toast('รหัสผ่านของหน่วยงานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่')}}
 const genCode=()=>{const u=crypto.getRandomValues(new Uint32Array(8));return [...u].map(x=>String(x%10)).join('')};
-$('#pwBtn').addEventListener('click',()=>{if(!SESS)return;$('#pwForm').reset();$('#pwErr').textContent='';$('#pwOrg').textContent='หน่วยงาน: '+orgLabel(SESS.org);$('#pwDlg').showModal();$('#pwOld').focus()});
+const admRemote=()=>!!(SESS&&SESS.adm&&db&&db.remote);
+$('#pwBtn').addEventListener('click',()=>{if(!SESS)return;$('#pwForm').reset();$('#pwErr').textContent='';$('#pwOrg').textContent='หน่วยงาน: '+orgLabel(SESS.org);$('#pwOld').maxLength=admRemote()?64:8;$('#pwDlg').showModal();$('#pwOld').focus()});
 $('#pwClose').addEventListener('click',()=>$('#pwDlg').close());
 $('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const err=t=>{$('#pwErr').textContent=t};err('');
+  if(admRemote()){const o=$('#pwOld').value.trim(),n=$('#pwNew').value.trim(),n2=$('#pwNew2').value.trim();
+    if(!/^[0-9]{8}$/.test(n)){err('รหัสผ่านใหม่ต้องเป็นตัวเลข 8 หลัก');$('#pwNew').select();return}
+    if(/^(\d)\1{7}$/.test(n)||'0123456789'.includes(n)||'9876543210'.includes(n)){err('รหัสผ่านเดาง่ายเกินไป (เลขซ้ำหรือเรียงกัน) — กรุณาตั้งใหม่');$('#pwNew').select();return}
+    if(n!==n2){err('ยืนยันรหัสผ่านใหม่ไม่ตรงกัน');$('#pwNew2').select();return}
+    if(n===o){err('รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม');return}
+    $('#pwSave').disabled=true;
+    try{const r=await db.setAdminCode(o,n);pvSave([[REGION,n,r.h]],'org');$('#pwDlg').close();toast('ตั้งรหัสผู้ดูแลระบบ 8 หลักแล้ว — ครั้งต่อไปใช้รหัสนี้เข้าสู่ระบบ')}
+    catch(x){err(x&&x.code==='bad_code'?'รหัสผ่านปัจจุบันไม่ถูกต้อง':remoteErr(x))}
+    finally{$('#pwSave').disabled=false}return}
   if(!SESS||!db||!ACC||PWO===null){err('ยังเชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง');return}
   const org=SESS.org,base=ACC.codes&&ACC.codes[org],cur=wantHash(org);if(!base){err('หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบ');return}
   const o=$('#pwOld').value.trim(),n=$('#pwNew').value.trim(),n2=$('#pwNew2').value.trim();
@@ -1459,6 +1469,7 @@ function remoteDb(url){
     collection:c=>({onSnapshot:(cb)=>sub(c,false,cb),get:async()=>{if(q.size||busy)await settle().catch(()=>{});const r=await call('list',token,c);return{docs:r.map(x=>({id:leaf(x.p),data:()=>clone(x.d)})),size:r.length,empty:!r.length}}}),
     doc:p=>({onSnapshot:(cb)=>sub(p,true,cb),get:()=>getDoc(p),set:d=>write(p,d),delete:()=>write(p,null)}),
     async login(org,code){const r=await call('login',org,code);await start(r.token);return r},
+    async setAdminCode(o,n){const r=await call('setAdminCode',token,o,n);await sync();return r},
     async adminLogin(pw){const r=await call('adminLogin',pw);await start(r.token);return r},
     resume:t=>start(t),
     logout(){const t=token;token=null;rev=0;clearTimeout(timer);cache.clear();if(t)call('logout',t).catch(()=>{})}};

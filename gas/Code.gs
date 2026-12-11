@@ -102,6 +102,24 @@ function wantHash_(org) {
   const p = d['pw/' + key];
   return p && p.base === a && p.h ? p.h : a;
 }
+// มีรหัสเขต 8 หลักแล้ว → ใช้ได้เฉพาะรหัสนั้น; ยังไม่มี → ใช้รหัสในแผ่นงาน "อ่านก่อน" หรือรหัสสำรอง (Secret.gs)
+function adminOk_(code) {
+  const c = String(code == null ? '' : code).trim(), want = wantHash_(REGION);
+  if (want) return hash_(REGION, c) === want;
+  const real = String(P.getProperty('ADMIN_PASSWORD') || '').trim();
+  const fb = typeof ADMIN_FALLBACK === 'string' ? ADMIN_FALLBACK : '';
+  return (real.length >= 8 && c === real) || (fb.length >= 8 && c === fb);
+}
+function setRegionCode_(h) {           // h = null → ลบรหัสเขต (กลับไปใช้รหัสกู้คืน)
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const cur = readPaths_(['access/codes'])['access/codes'] || {};
+    const codes = Object.assign({}, cur.codes || {});
+    if (h) codes[REGION] = h; else delete codes[REGION];
+    put_([{ p: 'access/codes', d: Object.assign({}, cur, { codes, updatedAt: Date.now() }) }, { p: 'pw/region', d: null }]);
+  } finally { lock.releaseLock(); }
+}
 function failCheck_(k) { if (Number(CACHE.get('f_' + k) || 0) >= MAX_FAIL) throw E('locked'); }
 function failAdd_(k) { CACHE.put('f_' + k, String(Number(CACHE.get('f_' + k) || 0) + 1), LOCK_SEC); }
 function newSession_(s) {
@@ -145,17 +163,26 @@ const API = {
   login(org, code) {
     if (org !== REGION && orgNames().indexOf(org) < 0) throw E('bad_org');
     failCheck_(org);
-    if (org === REGION) {              // เขต = ผู้ดูแลระบบ: ใช้รหัสเขต 8 หลัก หรือรหัสผู้ดูแลในแผ่นงาน "อ่านก่อน"
-      const want = wantHash_(org), real = String(P.getProperty('ADMIN_PASSWORD') || '').trim();
-      const fb = typeof ADMIN_FALLBACK === 'string' ? ADMIN_FALLBACK : '', c = String(code).trim();
-      const ok = (want && hash_(org, code) === want) || (real && c === real) || (fb.length >= 8 && c === fb);
-      if (!ok) { failAdd_(org); throw E(want || real || fb ? 'bad_code' : 'no_code'); }
+    if (org === REGION) {              // เขต = ผู้ดูแลระบบ
+      if (!adminOk_(code)) { failAdd_(org); throw E('bad_code'); }
       return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
     }
     const want = wantHash_(org);
     if (!want) throw E('no_code');
     if (hash_(org, code) !== want) { failAdd_(org); throw E('bad_code'); }
     return { token: newSession_({ org, key: orgKey(org), adm: false }), h: want, org };
+  },
+
+  setAdminCode(t, oldc, newc) {        // ผู้ดูแลตั้งรหัสเขต 8 หลักเอง — หลังตั้งแล้วใช้ได้เฉพาะรหัสนี้
+    const s = sess_(t);
+    if (!s.adm) throw E('denied');
+    failCheck_(REGION);
+    if (!adminOk_(oldc)) { failAdd_(REGION); throw E('bad_code'); }
+    const n = String(newc).trim();
+    if (!/^[0-9]{8}$/.test(n)) throw E('bad_new');
+    const h = hash_(REGION, n);
+    setRegionCode_(h);
+    return { h };
   },
 
   adminLogin(pw) {
@@ -240,6 +267,7 @@ function saveAdminPassword() {
   const v = String(SpreadsheetApp.getActive().getSheetByName('อ่านก่อน').getRange('B2').getValue()).trim();
   if (v.length < 8) throw new Error('รหัสผู้ดูแลต้องยาวอย่างน้อย 8 ตัว');
   P.setProperty('ADMIN_PASSWORD', v);
+  setRegionCode_(null);                     // กู้คืน: ลบรหัสเขต 8 หลักเดิม ให้เข้าด้วยรหัสนี้แล้วตั้งรหัสใหม่
   CACHE.remove('f_' + REGION);              // ปลดล็อกการใส่รหัสผิด
-  Logger.log('บันทึกรหัสผู้ดูแลใหม่แล้ว: ' + v);
+  Logger.log('บันทึกรหัสผู้ดูแลใหม่แล้ว: ' + v + ' — เข้าระบบแล้วตั้งรหัส 8 หลักใหม่ที่ปุ่ม "เปลี่ยนรหัสผ่าน"');
 }
