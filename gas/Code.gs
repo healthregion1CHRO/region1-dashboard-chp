@@ -146,7 +146,7 @@ const API = {
     if (org !== REGION && orgNames().indexOf(org) < 0) throw E('bad_org');
     failCheck_(org);
     if (org === REGION) {              // เขต = ผู้ดูแลระบบ: ใช้รหัสเขต 8 หลัก หรือรหัสผู้ดูแลในแผ่นงาน "อ่านก่อน"
-      const want = wantHash_(org), real = P.getProperty('ADMIN_PASSWORD');
+      const want = wantHash_(org), real = String(P.getProperty('ADMIN_PASSWORD') || '').trim();
       const ok = (want && hash_(org, code) === want) || (real && String(code).trim() === real);
       if (!ok) { failAdd_(org); throw E(want || real ? 'bad_code' : 'no_code'); }
       return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
@@ -239,5 +239,6 @@ function saveAdminPassword() {
   const v = String(SpreadsheetApp.getActive().getSheetByName('อ่านก่อน').getRange('B2').getValue()).trim();
   if (v.length < 8) throw new Error('รหัสผู้ดูแลต้องยาวอย่างน้อย 8 ตัว');
   P.setProperty('ADMIN_PASSWORD', v);
-  Logger.log('บันทึกรหัสผู้ดูแลใหม่แล้ว');
+  CACHE.remove('f_' + REGION);              // ปลดล็อกการใส่รหัสผิด
+  Logger.log('บันทึกรหัสผู้ดูแลใหม่แล้ว: ' + v);
 }
