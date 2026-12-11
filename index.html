@@ -79,6 +79,7 @@ textarea{min-height:84px;resize:vertical}
 .lbox{background:var(--panel);color:var(--ink);width:min(420px,100%);border-radius:16px;padding:28px 26px;display:grid;gap:6px;box-shadow:0 20px 60px #0005}
 .lbox h1{font-size:22px;margin:6px 0 0;line-height:1.35}.lbox label{margin-top:8px}.lbox .btn{width:100%;justify-content:center;min-height:44px;margin-top:6px}
 .lmark{width:52px;height:52px;border-radius:14px;background:var(--gsoft);color:var(--g);display:grid;place-items:center}.lmark svg{width:28px;height:28px}
+#pwDlg{width:min(440px,96vw)}#pwDlg label{display:block;margin-top:10px}.who .wbtn{display:flex;gap:6px;flex-wrap:wrap}
 .lerr{color:var(--red);min-height:1.2em;margin:4px 0 0;font-size:14px}
 body.locked header,body.locked main{visibility:hidden}
 .nbadge{margin-left:auto;background:#d93025;color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;font-weight:700}
@@ -200,7 +201,7 @@ legend{font-weight:600;padding:0 6px}
     <a href="#users" data-t="users"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.3"/></svg><span>ผู้ใช้งาน</span></a>
     <a href="#settings" data-t="settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg><span>ข้อมูลและส่งออก</span></a>
   </nav>
-  <div class="who" id="whoBox" hidden><div class="note" style="color:#ffffffb3">เข้าสู่ระบบในนาม</div><b id="whoName"></b><button type="button" class="btn sm" id="logoutBtn">ออกจากระบบ</button></div>
+  <div class="who" id="whoBox" hidden><div class="note" style="color:#ffffffb3">เข้าสู่ระบบในนาม</div><b id="whoName"></b><div class="wbtn"><button type="button" class="btn sm" id="pwBtn">เปลี่ยนรหัสผ่าน</button><button type="button" class="btn sm" id="logoutBtn">ออกจากระบบ</button></div></div>
 </header>
 <div id="login" hidden>
   <form class="lbox" id="loginForm" autocomplete="off">
@@ -208,11 +209,11 @@ legend{font-weight:600;padding:0 6px}
     <h1>ระบบทะเบียนประเมินผลงาน ชำนาญการพิเศษ</h1>
     <p class="note">เขตสุขภาพที่ 1 · เข้าสู่ระบบด้วยหน่วยงานของท่าน</p>
     <label for="lgOrg">หน่วยงาน</label><select id="lgOrg" required></select>
-    <label for="lgCode">รหัสผ่านหน่วยงาน</label><input type="password" id="lgCode" required autocomplete="off">
+    <label for="lgCode">รหัสผ่านหน่วยงาน (8 หลัก)</label><input type="password" id="lgCode" required autocomplete="off" maxlength="8" placeholder="••••••••">
     <p class="lerr" id="lgErr" role="alert"></p>
     <button class="btn pri" type="submit" id="lgGo">เข้าสู่ระบบ</button>
     <button class="btn" type="button" id="lgAdmin" hidden>เข้าในฐานะผู้ดูแลระบบ</button>
-    <p class="note" style="margin-top:14px">ยังไม่มีรหัสผ่าน? ติดต่อผู้ดูแลระบบระดับเขต</p>
+    <p class="note" style="margin-top:14px">ยังไม่มีรหัสผ่านหรือลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบระดับเขตเพื่อออกรหัสใหม่ — เมื่อเข้าระบบแล้วเปลี่ยนรหัสผ่านเองได้ที่ปุ่ม “เปลี่ยนรหัสผ่าน”</p>
   </form>
 </div>
 <main>
@@ -298,14 +299,22 @@ legend{font-weight:600;padding:0 6px}
 <dialog id="accDlg"><form method="dialog"><div class="dh"><h3>รหัสผ่านที่สร้างใหม่</h3><button class="btn sm" value="cancel">ปิด</button></div>
   <div class="db"><div class="warn">รหัสจะแสดงครั้งนี้ครั้งเดียว — ดาวน์โหลดหรือคัดลอกเก็บไว้ก่อนปิดหน้าต่าง</div><div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>หน่วยงาน</th><th>รหัสผ่าน</th></tr></thead><tbody id="accNew"></tbody></table></div>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" type="button" id="accDl">ดาวน์โหลด Excel</button><button class="btn" type="button" id="accCopy">คัดลอก</button></div></div></form></dialog>
+<dialog id="pwDlg"><form id="pwForm" autocomplete="off"><div class="dh"><h3>เปลี่ยนรหัสผ่าน</h3><button class="btn sm" type="button" id="pwClose">ปิด</button></div>
+  <div class="db"><p class="note" id="pwOrg"></p>
+  <label for="pwOld">รหัสผ่านปัจจุบัน</label><input type="password" id="pwOld" required autocomplete="off" maxlength="8">
+  <label for="pwNew">รหัสผ่านใหม่ (ตัวเลข 8 หลัก)</label><input type="password" id="pwNew" required autocomplete="new-password" maxlength="8" inputmode="numeric" pattern="[0-9]{8}">
+  <label for="pwNew2">ยืนยันรหัสผ่านใหม่</label><input type="password" id="pwNew2" required autocomplete="new-password" maxlength="8" inputmode="numeric" pattern="[0-9]{8}">
+  <p class="lerr" id="pwErr" role="alert"></p>
+  <p class="note">รหัสใหม่ใช้ได้ทันทีกับทุกคนในหน่วยงาน — แจ้งผู้ใช้อื่นในหน่วยงานด้วย หากลืมรหัส ให้ผู้ดูแลระบบระดับเขตออกรหัสใหม่</p>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" type="submit" id="pwSave">บันทึกรหัสผ่านใหม่</button></div></div></form></dialog>
 <dialog id="dmsgDlg"><form method="dialog"><div class="dh"><h3>ข้อความแจ้งเตือนครบกำหนดส่งเอกสารแก้ไข</h3><button class="btn sm" value="cancel">ปิด</button></div>
   <div class="db"><p class="note">แยกตามหน่วยงานต้นสังกัด (เฉพาะรายที่คงเหลือน้อยกว่า 10 วันหรือเกินกำหนด ตามตัวกรองตำแหน่ง/ต้นสังกัดที่เลือก) — กด “คัดลอก” แล้ววางในหนังสือ อีเมล หรือ LINE ได้</p><div id="dmsgList"></div></div></form></dialog>
 <section data-tab="users" hidden>
   <div class="kpis" id="uKpi"></div>
   <div class="panel" id="accPanel"><h2>บัญชีผู้ใช้งานของหน่วยงาน</h2>
-    <p class="note">ผู้ดูแลระบบสร้างรหัสให้แต่ละหน่วยงาน — ระบบเก็บเฉพาะค่าที่เข้ารหัสแล้ว รหัสจะแสดงให้เห็นเพียงครั้งเดียวตอนสร้าง (ดาวน์โหลดเก็บไว้แจ้งหน่วยงาน) การสร้างรหัสใหม่จะทำให้รหัสเดิมของหน่วยงานนั้นใช้ไม่ได้ทันที</p>
+    <p class="note">ผู้ดูแลระบบสร้างรหัสผ่านตัวเลข 8 หลักให้แต่ละหน่วยงาน หน่วยงานเปลี่ยนรหัสเองได้หลังเข้าระบบ — ระบบเก็บเฉพาะค่าที่เข้ารหัสแล้ว รหัสจะแสดงให้เห็นเพียงครั้งเดียวตอนสร้าง (ดาวน์โหลดเก็บไว้แจ้งหน่วยงาน) การสร้างรหัสใหม่จะทำให้รหัสเดิมของหน่วยงานนั้นใช้ไม่ได้ทันที — ช่อง “รหัสผ่าน” แสดงเฉพาะผู้ดูแลระบบ (เจ้าของ/ผู้แก้ไขอาร์ติแฟกต์) และแสดงได้เฉพาะรหัสที่ออกหรือเปลี่ยนหลังจากเพิ่มช่องนี้ รหัสที่ออกก่อนหน้านั้นให้กด “สร้างรหัสใหม่”</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="accAll" type="button">สร้างรหัสให้หน่วยงานที่ยังไม่มีรหัส</button><button class="btn" id="accReAll" type="button">สร้างรหัสใหม่ทั้งหมด</button></div>
-    <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th class="num">ที่</th><th>หน่วยงาน</th><th>จังหวัด</th><th>สิทธิ์การเห็นข้อมูล</th><th class="num">คำขอ</th><th>สถานะรหัส</th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody id="accBody"></tbody></table></div></div>
+    <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th class="num">ที่</th><th>หน่วยงาน</th><th>จังหวัด</th><th>สิทธิ์การเห็นข้อมูล</th><th class="num">คำขอ</th><th>สถานะรหัส</th><th>รหัสผ่าน <button type="button" class="btn sm" id="pvToggle" aria-pressed="false">แสดง</button></th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody id="accBody"></tbody></table></div></div>
 </section>
 <section data-tab="committee" hidden>
   <div class="panel">
@@ -931,7 +940,9 @@ $('#impBtn').addEventListener('click',async()=>{
 
 /* ---------- เข้าสู่ระบบ / สิทธิ์หน่วยงาน ---------- */
 const REGION='เขต',SESS_MS=12*3600e3,AGENCY_TABS=['overview','register','due','positions'];
-let SESS=(()=>{const s=ls.get('sess');return s&&s.org&&Date.now()-s.at<SESS_MS?s:null})(),ACC=null,isAdmin=false,gateOn=false;
+let SESS=(()=>{const s=ls.get('sess');return s&&s.org&&Date.now()-s.at<SESS_MS?s:null})(),ACC=null,PWO=null,isAdmin=false,gateOn=false;
+/* รหัสที่หน่วยงานเปลี่ยนเอง (pw/<orgKey>) ใช้ได้เฉพาะเมื่อ base ตรงกับรหัสที่ผู้ดูแลออกล่าสุด — ผู้ดูแลออกรหัสใหม่เมื่อไรรหัสเดิมของหน่วยงานใช้ไม่ได้ทันที */
+function wantHash(org){const a=ACC&&ACC.codes&&ACC.codes[org];if(!a)return null;const p=PWO&&PWO[orgKey(org)];return p&&p.base===a&&p.h?p.h:a}
 const isRegion=()=>!gateOn||(SESS&&SESS.org===REGION);
 const orgLabel=o=>o===REGION?'เขตสุขภาพที่ 1 (ผู้ดูแลระบบ)':orgFull(o)+' ('+o+')';
 function inScope(r){if(isRegion())return true;if(!SESS)return false;const o=SESS.org;return o.startsWith('สสจ.')?(r.prov||orgProv(orgOf(r)))===orgProv(o):orgOf(r)===o}
@@ -940,7 +951,7 @@ const scopeOrgs=()=>isRegion()?ORG_NAMES:SESS.org.startsWith('สสจ.')?ORG_N
 async function hashCode(org,code){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('reg1|'+org+'|'+String(code).trim().toUpperCase()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function applySession(){
   const locked=gateOn&&!SESS;document.body.classList.toggle('locked',locked);$('#login').hidden=!locked;
-  $('#whoBox').hidden=!gateOn||!SESS;if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
+  $('#whoBox').hidden=!gateOn||!SESS;$('#pwBtn').hidden=!SESS||SESS.h==='admin';if(SESS)$('#whoName').textContent=orgLabel(SESS.org);
   $$('#nav a').forEach(a=>{a.hidden=!tabOK(a.dataset.t)});
   if(SESS&&!isRegion()){myOrg=SESS.org.startsWith('สสจ.')?'':SESS.org;RF.prov=myOrg;RS.org=myOrg}
   if(locked){const keep=$('#lgOrg').value;$('#lgOrg').innerHTML='<option value="">— เลือกหน่วยงาน —</option>'+[REGION,...ORG_NAMES].map(o=>`<option value="${esc(o)}">${esc(orgLabel(o))}</option>`).join('');$('#lgOrg').value=keep||'';$('#lgAdmin').hidden=!isAdmin}
@@ -949,17 +960,41 @@ function applySession(){
 function setSess(org,h){SESS={org,h:h||'',at:Date.now()};ls.set('sess',SESS);if(db&&!readOnly){const n=new Date();db.doc('logins/'+orgKey(org)).set({org,d:todayBE(),t:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.',at:Date.now()}).catch(()=>{})}applySession();toast('เข้าสู่ระบบ: '+orgLabel(org))}
 $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const org=$('#lgOrg').value,code=$('#lgCode').value;$('#lgErr').textContent='';
   if(!org){$('#lgErr').textContent='กรุณาเลือกหน่วยงาน';return}
-  const want=ACC&&ACC.codes&&ACC.codes[org];if(!want){$('#lgErr').textContent='หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต';return}
+  if(!ACC||PWO===null){$('#lgErr').textContent='กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่แล้วลองอีกครั้ง';return}
+  const want=wantHash(org);if(!want){$('#lgErr').textContent='หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต';return}
   const h=await hashCode(org,code);if(h!==want){$('#lgErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#lgCode').select();return}
   $('#lgCode').value='';setSess(org,h)});
 $('#lgAdmin').addEventListener('click',()=>{if(isAdmin)setSess(REGION,'admin')});
 $('#logoutBtn').addEventListener('click',()=>{SESS=null;ls.set('sess',null);applySession()});
 function checkSess(){if(!SESS||!gateOn)return;if(SESS.h==='admin'){if(!isAdmin){SESS=null;ls.set('sess',null)}return}
-  const want=ACC&&ACC.codes&&ACC.codes[SESS.org];if(ACC&&want!==SESS.h){SESS=null;ls.set('sess',null);toast('รหัสผ่านของหน่วยงานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่')}}
-const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789',u=crypto.getRandomValues(new Uint32Array(8));return [...u].map(x=>A[x%A.length]).join('')};
-let ACC_NEW=[];
+  if(!ACC||PWO===null)return;const want=wantHash(SESS.org);if(want!==SESS.h){SESS=null;ls.set('sess',null);toast('รหัสผ่านของหน่วยงานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่')}}
+const genCode=()=>{const u=crypto.getRandomValues(new Uint32Array(8));return [...u].map(x=>String(x%10)).join('')};
+$('#pwBtn').addEventListener('click',()=>{if(!SESS)return;$('#pwForm').reset();$('#pwErr').textContent='';$('#pwOrg').textContent='หน่วยงาน: '+orgLabel(SESS.org);$('#pwDlg').showModal();$('#pwOld').focus()});
+$('#pwClose').addEventListener('click',()=>$('#pwDlg').close());
+$('#pwForm').addEventListener('submit',async e=>{e.preventDefault();const err=t=>{$('#pwErr').textContent=t};err('');
+  if(!SESS||!db||!ACC||PWO===null){err('ยังเชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง');return}
+  const org=SESS.org,base=ACC.codes&&ACC.codes[org],cur=wantHash(org);if(!base){err('หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบ');return}
+  const o=$('#pwOld').value.trim(),n=$('#pwNew').value.trim(),n2=$('#pwNew2').value.trim();
+  if(await hashCode(org,o)!==cur){err('รหัสผ่านปัจจุบันไม่ถูกต้อง');$('#pwOld').select();return}
+  if(!/^[0-9]{8}$/.test(n)){err('รหัสผ่านใหม่ต้องเป็นตัวเลข 8 หลัก');$('#pwNew').select();return}
+  if(/^(\d)\1{7}$/.test(n)||'0123456789'.includes(n)||'9876543210'.includes(n)){err('รหัสผ่านเดาง่ายเกินไป (เลขซ้ำหรือเรียงกัน) — กรุณาตั้งใหม่');$('#pwNew').select();return}
+  if(n!==n2){err('ยืนยันรหัสผ่านใหม่ไม่ตรงกัน');$('#pwNew2').select();return}
+  if(n===o){err('รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม');return}
+  const h=await hashCode(org,n);$('#pwSave').disabled=true;
+  try{await db.doc('pw/'+orgKey(org)).set({base,h,at:Date.now()});PWO={...PWO,[orgKey(org)]:{base,h,at:Date.now()}};SESS.h=h;ls.set('sess',SESS);pvSave([[org,n,h]],'org');$('#pwDlg').close();toast('เปลี่ยนรหัสผ่านแล้ว')}
+  catch(x){err('บันทึกไม่สำเร็จ — บัญชีของท่านอาจมีสิทธิ์ดูอย่างเดียว ('+(x&&x.code||'error')+')')}
+  finally{$('#pwSave').disabled=false}});
+let ACC_NEW=[],PVW=null,pvShow=false;
+/* pwview/<userId> = {codes:{orgKey:{code,h,at,by}}} แต่ละคนเขียนได้เฉพาะเอกสารของตน อ่านทั้งหมดได้เฉพาะผู้ดูแล — แสดงเมื่อ h ตรงกับรหัสที่ใช้อยู่ */
+let MYID=null,PVMINE=null;
+const pvCode=o=>{if(!PVW)return null;const k=orgKey(o),w=wantHash(o);let best=null;for(const d of Object.values(PVW)){const v=d&&d.codes&&d.codes[k];if(v&&v.code&&v.h===w&&(!best||v.at>best.at))best=v}return best};
+async function pvSave(list,by){if(!db||!MYID)return;try{if(PVMINE===null){try{const g=await db.doc('pwview/'+MYID).get();PVMINE=(g.exists&&g.data().codes)||{}}catch(_){PVMINE={}}}
+  const at=Date.now();for(const [o,code,h] of list)PVMINE[orgKey(o)]={code,h,at,by};await db.doc('pwview/'+MYID).set({codes:PVMINE,at})}catch(_){}}
+$('#pvToggle').addEventListener('click',e=>{pvShow=!pvShow;e.currentTarget.textContent=pvShow?'ซ่อน':'แสดง';e.currentTarget.setAttribute('aria-pressed',pvShow);renderAccess()});
 let LOGINS={};
 const orgKey=o=>o===REGION?'region':'o'+ORG_NAMES.indexOf(o);
+function pvCell(o,has){if(!has)return '<span class="note">—</span>';if(PVW===null)return '<span class="note">เฉพาะผู้ดูแล</span>';const v=pvCode(o);if(!v)return '<span class="note">ไม่ทราบ (ออกก่อนเพิ่มช่องนี้)</span>';
+  return (pvShow?`<code style="font-size:15px;letter-spacing:1px">${esc(v.code)}</code>`:'<span aria-label="ซ่อนรหัส">••••••••</span>')+(v.by==='org'?' <span class="sub">(หน่วยงานตั้งเอง)</span>':'')}
 function renderAccess(){const can=isRegion()&&!readOnly&&!!db;if(!$('#accBody'))return;$('#accAll').disabled=$('#accReAll').disabled=!can;
   const c=(ACC&&ACC.codes)||{},all=[REGION,...ORG_NAMES],cnt=new Map();for(const r of RALL.values()){if(r.demo&&!SHOW_DEMO)continue;const o=orgOf(r);cnt.set(o,(cnt.get(o)||0)+1)}
   const nAg=ORG_NAMES.length,nSet=ORG_NAMES.filter(o=>c[o]).length,nIn=ORG_NAMES.filter(o=>LOGINS[orgKey(o)]).length;
@@ -967,10 +1002,10 @@ function renderAccess(){const can=isRegion()&&!readOnly&&!!db;if(!$('#accBody'))
   $('#accBody').innerHTML=all.map((o,i)=>{const L=LOGINS[orgKey(o)];const prov=o===REGION?'ทุกจังหวัด':orgProv(o);const n=o===REGION?[...cnt.values()].reduce((a,b)=>a+b,0):o.startsWith('สสจ.')?[...cnt].filter(([k])=>orgProv(k)===prov).reduce((a,[,v])=>a+v,0):(cnt.get(o)||0);
     return `<tr><td class="num">${i===0?'—':i}</td><td><b>${esc(o===REGION?'เขตสุขภาพที่ 1':orgFull(o))}</b><div class="sub">${esc(o===REGION?'ผู้ดูแลระบบ':o)}</div></td><td>${esc(prov)}</td>
     <td class="sub">${o===REGION?'ทุกเมนู ทุกหน่วยงาน':o.startsWith('สสจ.')?'คำขอทุกหน่วยงานในจังหวัด'+esc(prov):'คำขอของหน่วยงานตนเอง'}</td><td class="num">${n}</td>
-    <td>${c[o]?'<span class="pill">ตั้งรหัสแล้ว</span>':'<span class="pill n">ยังไม่มีรหัส</span>'}</td><td>${L?esc(thShort(L.d))+' '+esc(L.t||''):'<span class="note">ยังไม่เคย</span>'}</td>
+    <td>${c[o]?(wantHash(o)!==c[o]?'<span class="pill">หน่วยงานเปลี่ยนรหัสเองแล้ว</span>':'<span class="pill">ตั้งรหัสแล้ว</span>'):'<span class="pill n">ยังไม่มีรหัส</span>'}</td><td>${pvCell(o,c[o])}</td><td>${L?esc(thShort(L.d))+' '+esc(L.t||''):'<span class="note">ยังไม่เคย</span>'}</td>
     <td style="white-space:nowrap"><button type="button" class="btn sm" data-acc="${esc(o)}"${can?'':' disabled'}>${c[o]?'สร้างรหัสใหม่':'สร้างรหัส'}</button>${c[o]?` <button type="button" class="btn sm" data-accoff="${esc(o)}"${can?'':' disabled'}>ยกเลิกรหัส</button>`:''}</td></tr>`}).join('')}
 async function makeCodes(orgs){const cur={...((ACC&&ACC.codes)||{})},out=[];for(const o of orgs){const code=genCode();cur[o]=await hashCode(o,code);out.push([o,code])}
-  try{await db.doc('access/codes').set({codes:cur,updatedAt:Date.now()});ACC={codes:cur};ACC_NEW=out;
+  try{await db.doc('access/codes').set({codes:cur,updatedAt:Date.now()});ACC={codes:cur};ACC_NEW=out;pvSave(out.map(([o,c])=>[o,c,cur[o]]),'admin');
     $('#accNew').innerHTML=out.map(([o,c])=>`<tr><td>${esc(orgLabel(o))}</td><td><code style="font-size:16px;letter-spacing:1px">${esc(c)}</code></td></tr>`).join('');$('#accDlg').showModal();renderAccess()}
   catch(e){toast('บันทึกรหัสไม่สำเร็จ — ต้องเป็นเจ้าของหรือผู้แก้ไขอาร์ติแฟกต์ ('+(e&&e.code||'error')+')')}}
 $('#accAll').addEventListener('click',()=>{const c=(ACC&&ACC.codes)||{};const L=[REGION,...ORG_NAMES].filter(o=>!c[o]);if(!L.length){toast('ทุกหน่วยงานมีรหัสแล้ว');return}makeCodes(L)});
@@ -1322,9 +1357,11 @@ async function boot(){
   C.use('downloads').then(x=>{dl=x});
   db=await C.use('db');
   if(!db){await fallback('เชื่อมต่อฐานข้อมูลร่วมไม่ได้ — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
-  try{const u=await C.use('user');if(u&&u.can){const w=await u.can('data.write');if(w===false){readOnly=true}}if(u&&u.canEdit)isAdmin=!!(await u.canEdit())}catch(e){}
+  try{const u=await C.use('user');try{MYID=u&&u.id?String(await u.id()):null}catch(_){}if(u&&u.can){const w=await u.can('data.write');if(w===false){readOnly=true}}if(u&&u.canEdit)isAdmin=!!(await u.canEdit())}catch(e){}
   gateOn=true;applySession();
   db.collection('logins').onSnapshot(s=>{LOGINS=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));rerender()},()=>{});
+  db.collection('pw').onSnapshot(s=>{PWO=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));checkSess();applySession();rerender()},()=>{PWO=PWO||{};checkSess()});
+  if(isAdmin)db.collection('pwview').onSnapshot(s=>{PVW=Object.fromEntries(s.docs.map(d=>[d.id,d.data()]));if(MYID&&PVW[MYID])PVMINE={...(PVW[MYID].codes||{})};renderAccess()},()=>{PVW=null});
   db.doc('access/codes').onSnapshot(s=>{ACC=s.exists?s.data():{codes:{}};checkSess();applySession();rerender()},()=>{});
   const tm=setTimeout(()=>{$('#store').textContent='ยังเชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลอาจไม่เป็นปัจจุบัน'},10000);
   db.collection('recs').onSnapshot(s=>{clearTimeout(tm);RALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();ready=!s.metadata.fromCache||RALL.size>0;
