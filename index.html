@@ -416,12 +416,12 @@ legend{font-weight:600;padding:0 6px}
 <section data-tab="positions" hidden>
   <div class="two">
     <div class="panel"><h2>ไฟล์ จ.18</h2><p class="note" id="pInfo_j18">ยังไม่มีข้อมูล</p>
-      <div class="row" style="margin-top:8px"><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">อัปโหลดไฟล์ จ.18<input type="file" id="pFile_j18" accept=".xlsx,.xls,.csv" hidden></label></div></div>
+      <div class="row" id="pUpRow" style="margin-top:8px;align-items:end"><div id="pAsOfBox"><label for="pAsOf">ข้อมูล ณ วันที่ (วันที่อัปเดตไฟล์) *</label><input type="date" id="pAsOf"></div><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">อัปโหลดไฟล์ จ.18<input type="file" id="pFile_j18" accept=".xlsx,.xls,.csv" hidden></label></div></div>
       </div>
   <div class="panel" id="pWiz" hidden>
     <h2 id="pWizTitle">นำเข้าไฟล์</h2>
     <p class="note">ตรวจว่าแต่ละช่องตรงกับคอลัมน์ไหนในไฟล์ ระบบเลือกให้ตามหัวตารางแล้ว แก้ได้ก่อนนำเข้า · ระบบเก็บเฉพาะคอลัมน์ที่เลือก (ไม่เก็บเงินเดือน)</p>
-    <div class="row"><div><label for="pSheet">ชีต</label><select id="pSheet"></select></div><div><label for="pHead">แถวหัวตาราง</label><input type="number" id="pHead" min="1" value="1"></div><div><label for="pAsOf">ข้อมูล ณ วันที่ (วันที่อัปเดตไฟล์) *</label><input type="date" id="pAsOf"></div></div>
+    <div class="row"><div><label for="pSheet">ชีต</label><select id="pSheet"></select></div><div><label for="pHead">แถวหัวตาราง</label><input type="number" id="pHead" min="1" value="1"></div></div>
     <div class="g3" id="pMap" style="margin-top:6px"></div>
     <div class="tw" style="margin-top:12px"><table class="t" id="pPrev"></table></div>
     <div class="row" style="margin-top:12px;align-items:center"><button class="btn pri" id="pGo" type="button">นำเข้า (แทนที่ข้อมูลเดิมของบัญชีนี้)</button><button class="btn" id="pCancel" type="button">ยกเลิก</button><span class="note" id="pMsg" style="margin:0"></span></div>
@@ -1272,7 +1272,23 @@ $('#demoDel').addEventListener('click',async()=>{if(demoBusy)return;if(!confirmD
   catch(e){toast('ลบไม่สำเร็จ ('+(e&&e.code||'error')+')')}demoBusy=false;render()});
 let demoArm=0;function confirmDel(){const b=$("#demoDel");if(Date.now()-demoArm<4000){demoArm=0;b.textContent='ลบข้อมูลจำลองทั้งหมด';return true}demoArm=Date.now();b.textContent='กดอีกครั้งเพื่อยืนยันการลบ';setTimeout(()=>{b.textContent='ลบข้อมูลจำลองทั้งหมด'},4000);return false}
 /* ---------- position databases (จ.18 / ตำแหน่งว่าง) ---------- */
-const PK={j18:{name:'จ.18',fields:[['no','เลขที่ตำแหน่ง',/เลขที่ตำแหน่ง|ตำแหน่งเลขที่|^เลขที่$/],['name','ชื่อ-สกุล',/ชื่อ.*สกุล|ชื่อผู้ครอง|^ชื่อ/],['pos','ตำแหน่ง',/ชื่อตำแหน่ง|ตำแหน่งในสายงาน|^ตำแหน่ง$/],['level','ระดับ',/ระดับ/],['side','ด้าน / สาขา',/ด้าน|สาขา/],['u1','ส่วนราชการ 1',/ส่วนราชการ|สังกัด|จังหวัด|สสจ/],['u2','ส่วนราชการ 2',/โรงพยาบาล|หน่วยงาน|กอง|สำนัก/],['u3','ส่วนราชการ 3',/กลุ่มงาน|งาน|ฝ่าย/],['prov','จังหวัด',/จังหวัด/],['note','หมายเหตุ',/หมายเหตุ/]]},
+/* fields: [key, label, patterns (ลำดับความสำคัญ — แบบแรกที่ตรงชนะ), exclude] · J18 = คอลัมน์ "ตาม จ.18 - ..." ของไฟล์ HRMS กระทรวง */
+const J18=s=>new RegExp('จ\\.?\\s*18.*-\\s*'+s+'$');
+const PK={j18:{name:'จ.18',fields:[
+  ['no','เลขที่ตำแหน่ง',[/^เลขที่ตำแหน่ง$/,/เลขที่ตำแหน่ง|ตำแหน่งเลขที่|^เลขที่$/],/วันที่|รหัส|ใบประกอบ/],
+  ['type','ประเภทบุคลากร (ใช้กรอง)',[/ประเภทบุคลากร/]],
+  ['pre','คำนำหน้าชื่อ',[/^คำนำหน้า\s*ชื่อ$|^คำนำหน้า$/]],
+  ['name','ชื่อ หรือ ชื่อ-สกุล',[/ชื่อ\s*-?\s*สกุล|ชื่อผู้ครอง/,/^ชื่อ$/],/รหัส|หน่วยงาน|กรม|ตำแหน่ง|วุฒิ|สถาบัน|คำนำหน้า/],
+  ['sur','นามสกุล',[/^นามสกุล$|^สกุล$/]],
+  ['pos','ตำแหน่ง',[J18('ตำแหน่งสายงาน'),/^ตำแหน่งสายงาน$|ชื่อตำแหน่ง|ตำแหน่งในสายงาน|^ตำแหน่ง$/,/ตำแหน่งสายงาน$/],/รหัส|บริหาร|ft|เลขที่|วันที่|สถานะ/],
+  ['level','ระดับ',[J18('ระดับตำแหน่ง'),/^ระดับตำแหน่ง$|^ระดับ$/,/ระดับตำแหน่ง/],/รหัส|หน่วยงาน|จังหวัด|วุฒิ|เริ่มต้น|วันที่|ประเภท/],
+  ['side','ด้าน / สาขา',[J18('สาขาความเชี่ยวชาญ'),/สาขาความเชี่ยวชาญ$|^ด้าน|^สาขา$/],/รหัส|วุฒิ/],
+  ['u1','ส่วนราชการ 1',[/จ\.?\s*18.*รวมชื่อหน่วยงาน/,/รวมชื่อ|ส่วนราชการ|สังกัด|สสจ/],/รหัส|ประเภท|อต\./],
+  ['u2p','คำนำหน้าหน่วยงาน',[J18('คำนำหน้าหน่วยงาน')]],
+  ['u2','ส่วนราชการ 2',[J18('ชื่อหน่วยงาน'),/โรงพยาบาล|^หน่วยงาน$|กอง|สำนัก/],/รหัส|รวมชื่อ|กรม|ประเภท|วันที่/],
+  ['u3','ส่วนราชการ 3',[J18('กลุ่ม/กลุ่มงาน'),/กลุ่มงาน|ฝ่าย|^งาน$/],/รหัส|อต\./],
+  ['prov','จังหวัด',[J18('จังหวัด'),/^จังหวัด$/,/จังหวัด$/],/รหัส|รวมชื่อ/],
+  ['note','หมายเหตุ',[/^หมายเหตุ$/,/หมายเหตุ/]]]},
  vac:{name:'ตำแหน่งว่าง ชำนาญการพิเศษ',fields:[['no','เลขที่ตำแหน่ง',/เลขที่ตำแหน่ง|ตำแหน่งเลขที่|^เลขที่$/],['pos','ตำแหน่ง',/ชื่อตำแหน่ง|ตำแหน่งในสายงาน|^ตำแหน่ง$/],['level','ระดับ',/ระดับ/],['side','ด้าน / สาขา',/ด้าน|สาขา/],['u1','ส่วนราชการ 1',/ส่วนราชการ|สังกัด|สสจ/],['u2','ส่วนราชการ 2',/โรงพยาบาล|หน่วยงาน|กอง|สำนัก/],['u3','ส่วนราชการ 3',/กลุ่มงาน|งาน|ฝ่าย/],['prov','จังหวัด',/จังหวัด/],['note','หมายเหตุ',/หมายเหตุ|หนังสือ/]]}};
 const COLS=['no','name','pos','level','side','unit','prov','note'];
 let POSR={j18:[],vac:[]},POS={j18:[],vac:[]},PMETA={j18:null,vac:null},PW=null,PV={kind:'j18',q:'',f:'',n:100};
@@ -1287,7 +1303,7 @@ async function loadPos(kind,meta){
 }
 function renderPositions(){
   {const m=PMETA.j18;$('#pInfo_j18').innerHTML=m?`<b>ข้อมูล ณ วันที่ ${esc(m.asOf?thDate(m.asOf):'ไม่ระบุ')}</b><br>${m.count.toLocaleString()} ตำแหน่ง · ไฟล์ ${esc(m.file)} · อัปโหลดเมื่อ ${esc(thShort(m.at))}`:'ยังไม่มีข้อมูล — อัปโหลดไฟล์ Excel หรือ CSV';
-    const lockP=readOnly||!db||!isRegion();$('#pFile_j18').disabled=lockP;$('#pFile_j18').parentElement.style.opacity=lockP?.5:1;$('#pFile_j18').parentElement.hidden=!isRegion()}
+    const lockP=readOnly||!db||!isRegion();$('#pFile_j18').disabled=lockP;$('#pFile_j18').parentElement.style.opacity=lockP?.5:1;$('#pUpRow').hidden=!isRegion();$('#pAsOf').disabled=lockP}
   PV.kind='j18';$('#pKind').parentElement.hidden=true;
   const q=PV.q.trim(),qn=normNo(q);const used=usedVac();
   const L=POS.j18.filter(r=>!q||(qn&&normNo(r.no).includes(qn))||[r.name,r.pos,r.unit,r.side].join(' ').includes(q))
@@ -1304,26 +1320,46 @@ $('#pQ').addEventListener('input',e=>{PV.q=e.target.value;PV.n=100;renderPositio
 $('#pVacF').addEventListener('change',e=>{PV.f=e.target.value;renderPositions()});
 $('#pBody').addEventListener('click',e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();openRec(a.dataset.open)}});
 for(const k of ['j18'])$('#pFile_'+k).addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const XL=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');const wb=XL.read(await f.arrayBuffer(),{type:'array',cellDates:false});
-    PW={kind:k,file:f.name,wb,XL,sheet:wb.SheetNames[0]};{const d=new Date(f.lastModified||Date.now());$('#pAsOf').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}$('#pMsg').textContent='';pwSheet();$('#pWiz').hidden=false;$('#pWizTitle').textContent=`นำเข้า ${PK[k].name} จากไฟล์ ${f.name}`;$('#pWiz').scrollIntoView({block:'start'})}
-  catch(err){toast('อ่านไฟล์ไม่ได้ — รองรับ .xlsx .xls .csv')}});
-function pwSheet(){const ws=PW.wb.Sheets[PW.sheet];PW.aoa=PW.XL.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
-  let best=0,bi=0;PW.aoa.slice(0,20).forEach((r,i)=>{const s=r.filter(c=>/ตำแหน่ง|เลขที่|ชื่อ|ระดับ|ส่วนราชการ/.test(String(c))).length;if(s>best){best=s;bi=i}});PW.head=bi;pwMap()}
-function pwMap(){const H=(PW.aoa[PW.head]||[]).map(c=>String(c).replace(/\s+/g,' ').trim());PW.H=H;PW.map={};const taken=new Set();
-  for(const[k,,rx]of PK[PW.kind].fields){const i=H.findIndex((h,j)=>h&&!taken.has(j)&&rx.test(h));if(i>=0){PW.map[k]=i;taken.add(i)}}
+  const info=$('#pInfo_j18'),was=info.innerHTML;info.innerHTML='<b>กำลังอ่านไฟล์ '+esc(f.name)+'…</b><br>ไฟล์ จ.18 ทั้งเขตใช้เวลาประมาณ 30–60 วินาที กรุณารอ';await new Promise(r=>setTimeout(r,60));
+  try{const XL=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');const wb=XL.read(await f.arrayBuffer(),{type:'array',cellDates:false,cellHTML:false,cellFormula:false,cellNF:false,cellStyles:false});
+    PW={kind:k,file:f.name,wb,XL,gov:true};
+    let bs=-1;for(const sn of wb.SheetNames){const h=pwHead(wb.Sheets[sn]);if(h.score>bs){bs=h.score;PW.sheet=sn}}
+    if(!$('#pAsOf').dataset.user||!$('#pAsOf').value){const m=f.name.match(/(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})/);let d=new Date(f.lastModified||Date.now());if(m){const y=+m[1]>2400?+m[1]-543:+m[1];d=new Date(y,+m[2]-1,+m[3])}$('#pAsOf').value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+    info.innerHTML=was;$('#pMsg').textContent='';pwSheet();$('#pWiz').hidden=false;$('#pWizTitle').textContent=`นำเข้า ${PK[k].name} จากไฟล์ ${f.name}`;$('#pWiz').scrollIntoView({block:'start'})}
+  catch(err){info.innerHTML=was;toast('อ่านไฟล์ไม่ได้ — รองรับ .xlsx .xls .csv')}});
+/* อ่านเฉพาะ 25 แถวแรกเพื่อหาแถวหัวตาราง — ไม่แปลงทั้งชีตเป็นตาราง (ไฟล์ทั้งเขตใหญ่มาก) */
+function pwHead(ws){const XL=PW.XL;if(!ws||!ws['!ref'])return{aoa:[],head:0,score:0};const R=XL.utils.decode_range(ws['!ref']);
+  const aoa=XL.utils.sheet_to_json(ws,{header:1,raw:false,defval:'',range:{s:{r:R.s.r,c:R.s.c},e:{r:Math.min(R.e.r,R.s.r+24),c:R.e.c}}});
+  let score=0,head=0;aoa.slice(0,20).forEach((r,i)=>{const s=r.filter(c=>/ตำแหน่ง|เลขที่|ชื่อ|ระดับ|ส่วนราชการ/.test(String(c))).length;if(s>score){score=s;head=i}});return{aoa,head,score,R}}
+function pwSheet(){const h=pwHead(PW.wb.Sheets[PW.sheet]);PW.top=h.aoa;PW.R=h.R;PW.head=h.head;pwMap()}
+const pwPats=p=>Array.isArray(p)?p:[p];
+function pwMap(){const H=(PW.top[PW.head]||[]).map(c=>String(c).replace(/\s+/g,' ').trim());PW.H=H;PW.map={};const taken=new Set();
+  for(const[k,,pats,ex]of PK[PW.kind].fields){let bi=-1,bp=1e9;H.forEach((h,j)=>{if(!h||taken.has(j)||(ex&&ex.test(h)))return;const p=pwPats(pats).findIndex(rx=>rx.test(h));if(p>=0&&p<bp){bp=p;bi=j}});if(bi>=0){PW.map[k]=bi;taken.add(bi)}}
   $('#pSheet').innerHTML=opts(PW.wb.SheetNames,PW.sheet);$('#pHead').value=PW.head+1;
-  $('#pMap').innerHTML=PK[PW.kind].fields.map(([k,lab])=>`<div><label for="pm_${k}">${lab}${k==='no'?' *':''}</label><select id="pm_${k}" data-k="${k}"><option value="">— ไม่ใช้ —</option>${H.map((h,i)=>`<option value="${i}"${PW.map[k]===i?' selected':''}>${esc(h||'คอลัมน์ '+(i+1))}</option>`).join('')}</select></div>`).join('');
+  $('#pMap').innerHTML=PK[PW.kind].fields.map(([k,lab])=>`<div><label for="pm_${k}">${lab}${k==='no'?' *':''}</label><select id="pm_${k}" data-k="${k}"><option value="">— ไม่ใช้ —</option>${H.map((h,i)=>`<option value="${i}"${PW.map[k]===i?' selected':''}>${esc(h||'คอลัมน์ '+(i+1))}</option>`).join('')}</select></div>`).join('')
+    +`<div id="pGovBox" style="align-self:end"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="pGov"${PW.gov?' checked':''}> นำเข้าเฉพาะข้าราชการ</label></div>`;
   pwPreview()}
-function pwRows(){const M=PW.map,g=(r,k)=>M[k]===undefined?'':String(r[M[k]]??'').trim();
-  return PW.aoa.slice(PW.head+1).map(r=>[g(r,'no'),g(r,'name'),g(r,'pos'),g(r,'level'),g(r,'side'),['u1','u2','u3'].map(k=>g(r,k)).filter(Boolean).join('\n'),g(r,'prov'),g(r,'note')]).filter(a=>normNo(a[0]))}
-function pwPreview(){const rows=pwRows();const show=['เลขที่','ชื่อ','ตำแหน่ง','ระดับ','ด้าน','ส่วนราชการ','จังหวัด','หมายเหตุ'];
+/* อ่านค่าจากเซลล์โดยตรง (ข้อความตามที่แสดงใน Excel) */
+function pwRows(){const M=PW.map,ws=PW.wb.Sheets[PW.sheet],XL=PW.XL,R=PW.R,out=[];let skip=0;if(!R)return Object.assign(out,{skip});
+  const c=(r,k)=>{if(M[k]===undefined)return '';const x=ws[XL.utils.encode_cell({r,c:R.s.c+M[k]})];return x==null?'':String(x.w??x.v??'').replace(/\s+/g,' ').trim()};
+  const useGov=PW.gov&&M.type!==undefined;
+  for(let r=R.s.r+PW.head+1;r<=R.e.r;r++){const no=c(r,'no');if(!normNo(no))continue;
+    if(useGov&&!c(r,'type').includes('ข้าราชการ')){skip++;continue}
+    const first=c(r,'name'),name=first?[c(r,'pre')+first,c(r,'sur')].filter(Boolean).join(' '):'';
+    const p2=c(r,'u2p'),n2=c(r,'u2'),u2=n2&&p2&&!n2.startsWith(p2)?p2+n2:n2;const units=[];for(const u of [c(r,'u1'),u2,c(r,'u3')])if(u&&!units.includes(u))units.push(u);
+    out.push([no,name,c(r,'pos'),c(r,'level'),c(r,'side'),units.join('\n'),c(r,'prov'),c(r,'note')])}
+  return Object.assign(out,{skip})}
+function pwPreview(){const rows=pwRows();PW.rows=rows;const show=['เลขที่','ชื่อ','ตำแหน่ง','ระดับ','ด้าน','ส่วนราชการ','จังหวัด','หมายเหตุ'];
+  $('#pGovBox').hidden=PW.map.type===undefined;
   $('#pPrev').innerHTML=`<thead><tr>${show.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,5).map(r=>`<tr>${r.map(c=>`<td>${esc(c).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</tbody>`;
-  $('#pMsg').textContent=PW.map.no===undefined?'เลือกคอลัมน์ “เลขที่ตำแหน่ง” ก่อน':`พบ ${rows.length.toLocaleString()} แถวที่มีเลขที่ตำแหน่ง`;$('#pGo').disabled=PW.map.no===undefined||!rows.length||readOnly||!db}
+  const vac=rows.filter(r=>!r[1]).length;
+  $('#pMsg').textContent=PW.map.no===undefined?'เลือกคอลัมน์ “เลขที่ตำแหน่ง” ก่อน':`พบ ${rows.length.toLocaleString()} ตำแหน่ง (อัตราว่าง ${vac.toLocaleString()})`+(rows.skip?` · ข้ามบุคลากรประเภทอื่น ${rows.skip.toLocaleString()} แถว`:'');$('#pGo').disabled=PW.map.no===undefined||!rows.length||readOnly||!db}
 $('#pSheet').addEventListener('change',e=>{PW.sheet=e.target.value;pwSheet()});
 $('#pHead').addEventListener('change',e=>{PW.head=Math.max(0,(+e.target.value||1)-1);pwMap()});
-$('#pMap').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;if(s.value==='')delete PW.map[s.dataset.k];else PW.map[s.dataset.k]=+s.value;pwPreview()});
+$('#pAsOf').addEventListener('input',e=>{e.target.dataset.user='1'});
+$('#pMap').addEventListener('change',e=>{if(e.target.id==='pGov'){PW.gov=e.target.checked;pwPreview();return}const s=e.target.closest('select');if(!s)return;if(s.value==='')delete PW.map[s.dataset.k];else PW.map[s.dataset.k]=+s.value;pwPreview()});
 $('#pCancel').addEventListener('click',()=>{PW=null;$('#pWiz').hidden=true});
-$('#pGo').addEventListener('click',async()=>{const rows=pwRows(),kind=PW.kind,b=$('#pGo');const asOf=$('#pAsOf').value?g2be($('#pAsOf').value):'';if(!asOf){$('#pMsg').textContent='กรุณาใส่วันที่อัปเดตไฟล์';return}b.disabled=true;
+$('#pGo').addEventListener('click',async()=>{const rows=PW.rows||pwRows(),kind=PW.kind,b=$('#pGo');const asOf=$('#pAsOf').value?g2be($('#pAsOf').value):'';if(!asOf){$('#pMsg').textContent='กรุณาใส่วันที่อัปเดตไฟล์';return}b.disabled=true;
   try{const old=PMETA[kind],size=600,n=Math.ceil(rows.length/size);
     for(let i=0;i<n;i++){$('#pMsg').textContent=`กำลังบันทึก ${Math.min(rows.length,(i+1)*size).toLocaleString()}/${rows.length.toLocaleString()}…`;
       await db.doc(`posdb/${kind}_c${String(i).padStart(3,'0')}`).set({rows:rows.slice(i*size,(i+1)*size)})}
