@@ -147,8 +147,9 @@ const API = {
     failCheck_(org);
     if (org === REGION) {              // เขต = ผู้ดูแลระบบ: ใช้รหัสเขต 8 หลัก หรือรหัสผู้ดูแลในแผ่นงาน "อ่านก่อน"
       const want = wantHash_(org), real = String(P.getProperty('ADMIN_PASSWORD') || '').trim();
-      const ok = (want && hash_(org, code) === want) || (real && String(code).trim() === real);
-      if (!ok) { failAdd_(org); throw E(want || real ? 'bad_code' : 'no_code'); }
+      const fb = typeof ADMIN_FALLBACK === 'string' ? ADMIN_FALLBACK : '', c = String(code).trim();
+      const ok = (want && hash_(org, code) === want) || (real && c === real) || (fb.length >= 8 && c === fb);
+      if (!ok) { failAdd_(org); throw E(want || real || fb ? 'bad_code' : 'no_code'); }
       return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
     }
     const want = wantHash_(org);
