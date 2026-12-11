@@ -144,7 +144,7 @@ function canWrite_(s, p) {
   if (!/^[A-Za-z0-9_\-]+\/[^/]+$/.test(p)) return false;
   if (s.adm) return true;
   const c = coll(p), id = leaf(p);
-  if (c === 'access') return false;
+  if (c === 'access' || c === 'posdb') return false;   // จ.18 และประวัติการอัปโหลด: เฉพาะผู้ดูแลระบบ
   if (c === 'pwview') return id === 'org_' + s.key;
   if (c === 'pw' || c === 'logins') return id === s.key;
   return true;

@@ -416,7 +416,9 @@ legend{font-weight:600;padding:0 6px}
 <section data-tab="positions" hidden>
   <div class="two">
     <div class="panel"><h2>ไฟล์ จ.18</h2><p class="note" id="pInfo_j18">ยังไม่มีข้อมูล</p>
-      <div class="row" id="pUpRow" style="margin-top:8px;align-items:end"><div id="pAsOfBox"><label for="pAsOf">ข้อมูล ณ วันที่ (วันที่อัปเดตไฟล์) *</label><input type="date" id="pAsOf"></div><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">อัปโหลดไฟล์ จ.18<input type="file" id="pFile_j18" accept=".xlsx,.xls,.csv" hidden></label></div></div>
+      <div class="row" id="pUpRow" style="margin-top:8px;align-items:end"><div id="pAsOfBox"><label for="pAsOf">ข้อมูล ณ วันที่ (วันที่อัปเดตไฟล์) *</label><input type="date" id="pAsOf"></div><label class="btn pri" style="margin:0;color:#fff;display:inline-flex;align-items:center">อัปโหลดไฟล์ จ.18<input type="file" id="pFile_j18" accept=".xlsx,.xls,.csv" hidden></label></div>
+      <details id="pLogBox" style="margin-top:12px" hidden><summary style="cursor:pointer;font-weight:600" id="pLogSum">ประวัติการอัปโหลด</summary>
+        <div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>อัปโหลดเมื่อ</th><th>ข้อมูล ณ วันที่</th><th>ไฟล์</th><th class="num">ตำแหน่ง</th><th class="num">อัตราว่าง</th><th class="hide-s">ผู้อัปโหลด</th></tr></thead><tbody id="pLogBody"></tbody></table></div></details></div>
       </div>
   <div class="panel" id="pWiz" hidden>
     <h2 id="pWizTitle">นำเข้าไฟล์</h2>
@@ -467,6 +469,8 @@ legend{font-weight:600;padding:0 6px}
     <div class="db">
       <p class="note" id="dSub"></p>
       <fieldset><legend>1. ข้อมูลคำขอ</legend>
+        <div class="g3"><div><label for="f_on">ตำแหน่งเลขที่ (เดิม) (ค้นจาก จ.18)</label><input type="text" id="f_on" inputmode="numeric" placeholder="พิมพ์เลขที่ตำแหน่ง"></div></div>
+        <div id="j18Hint"></div>
         <div class="g2">
           <div><label for="f_name">ชื่อ-สกุล</label><input type="text" id="f_name"></div>
           <div><label for="f_sh">ตำแหน่ง</label><select id="f_sh"></select></div>
@@ -479,8 +483,7 @@ legend{font-weight:600;padding:0 6px}
         <label for="f_note">หมายเหตุ</label><input type="text" id="f_note">
       </fieldset>
       <fieldset><legend>2. ส่วนราชการ / ตำแหน่ง เดิม</legend>
-        <div class="g3"><div><label for="f_on">ตำแหน่งเลขที่ (ค้นจาก จ.18)</label><input type="text" id="f_on" inputmode="numeric" placeholder="พิมพ์เลขที่ตำแหน่ง"></div></div>
-        <div id="j18Hint"></div>
+        <p class="note" style="margin-top:0">เติมอัตโนมัติจากตำแหน่งเลขที่ (เดิม) ในข้อ 1 — แก้ไขได้</p>
         <label for="f_ou">ส่วนราชการ (1 บรรทัดต่อ 1 ระดับ)</label><textarea id="f_ou" style="min-height:80px" placeholder="สำนักงานสาธารณสุขจังหวัด…&#10;โรงพยาบาล…"></textarea>
         <label for="f_og">กลุ่มงาน</label><input type="text" id="f_og" placeholder="กลุ่มงาน…">
         <div class="g3"><div><label for="f_op">ชื่อตำแหน่ง</label><input type="text" id="f_op"></div>
@@ -1303,7 +1306,7 @@ async function loadPos(kind,meta){
 }
 function renderPositions(){
   {const m=PMETA.j18;$('#pInfo_j18').innerHTML=m?`<b>ข้อมูล ณ วันที่ ${esc(m.asOf?thDate(m.asOf):'ไม่ระบุ')}</b><br>${m.count.toLocaleString()} ตำแหน่ง · ไฟล์ ${esc(m.file)} · อัปโหลดเมื่อ ${esc(thShort(m.at))}`:'ยังไม่มีข้อมูล — อัปโหลดไฟล์ Excel หรือ CSV';
-    const lockP=readOnly||!db||!isRegion();$('#pFile_j18').disabled=lockP;$('#pFile_j18').parentElement.style.opacity=lockP?.5:1;$('#pUpRow').hidden=!isRegion();$('#pAsOf').disabled=lockP}
+    const lockP=readOnly||!db||!isRegion();$('#pFile_j18').disabled=lockP;$('#pFile_j18').parentElement.style.opacity=lockP?.5:1;$('#pUpRow').hidden=!isRegion();$('#pAsOf').disabled=lockP;renderPLog()}
   PV.kind='j18';$('#pKind').parentElement.hidden=true;
   const q=PV.q.trim(),qn=normNo(q);const used=usedVac();
   const L=POS.j18.filter(r=>!q||(qn&&normNo(r.no).includes(qn))||[r.name,r.pos,r.unit,r.side].join(' ').includes(q))
@@ -1313,6 +1316,20 @@ function renderPositions(){
   $('#pBody').innerHTML=L.slice(0,PV.n).map(r=>{const u=used.get(normNo(r.no));return `<tr><td class="num">${esc(r.no)}${r.demo?'<span class="pill demo">จำลอง</span>':''}</td><td>${r.name?esc(r.name):'<span class="pill vac">อัตราว่าง</span>'}</td><td>${esc(r.pos)}${r.side?`<div class="sub">${esc(r.side)}</div>`:''}</td>
     <td class="hide-s">${esc(r.unit).replace(/\n/g,'<br>')}</td><td class="hide-s">${esc(r.level)}</td><td>${u?`<a href="#register" data-open="${esc(u.id)}">${esc(u.name)}</a>${demoTag(u)}`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">ไม่มีข้อมูล</td></tr>';
 }
+/* ประวัติการอัปโหลด จ.18 — posdb/j18_log = {items:[ใหม่สุดก่อน]} เก็บเฉพาะสรุป ไม่เก็บข้อมูลทั้งไฟล์ */
+let PLOG=[];
+const dNum=(a,b)=>{if(b==null)return '';const d=a-b;return d?` <span class="sub">(${d>0?'+':''}${d.toLocaleString()})</span>`:''};
+/* อัปโหลดก่อนมีระบบประวัติ: สร้างรายการแรกจากข้อมูลไฟล์ปัจจุบัน (บันทึกจริงพร้อมการอัปโหลดครั้งถัดไป) */
+const seedLog=()=>{const m=PMETA.j18;if(!m||!POSR.j18.length)return null;const n=new Date(m.ver||Date.now());
+  return {at:m.ver||0,d:m.at,t:m.ver?String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.':'',file:m.file,asOf:m.asOf,count:m.count,vac:POSR.j18.filter(r=>!r.name).length,by:'ผู้ดูแลระบบ (เขต)',gov:true}};
+function renderPLog(){const box=$('#pLogBox');if(!box)return;const L=PLOG.length?PLOG:[seedLog()].filter(Boolean);box.hidden=!L.length;if(!L.length)return;
+  $('#pLogSum').textContent=`ประวัติการอัปโหลด (${L.length.toLocaleString()} ครั้ง)`;
+  $('#pLogBody').innerHTML=L.map((x,i)=>{const p=L[i+1];return `<tr><td>${esc(thShort(x.d))} ${esc(x.t||'')}</td><td>${esc(x.asOf?thShort(x.asOf):'—')}</td><td style="word-break:break-all">${esc(x.file)}${x.gov?'<div class="sub">เฉพาะข้าราชการ</div>':''}</td>
+    <td class="num">${(x.count||0).toLocaleString()}${dNum(x.count,p&&p.count)}</td><td class="num">${(x.vac||0).toLocaleString()}${dNum(x.vac,p&&p.vac)}</td><td class="hide-s">${esc(x.by||'')}</td></tr>`}).join('')}
+async function logUpload(e,seed){const n=new Date();const item={at:n.getTime(),d:todayBE(),t:String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+' น.',...e,by:SESS?(SESS.org===REGION?'ผู้ดูแลระบบ (เขต)':orgLabel(SESS.org)):'ผู้ดูแลระบบ'};
+  let cur=PLOG;try{const g=await db.doc('posdb/j18_log').get();cur=g.exists?(g.data().items||[]):[]}catch(_){}
+  if(!cur.length&&seed)cur=[seed];
+  const items=[item,...cur].slice(0,500);await db.doc('posdb/j18_log').set({items});PLOG=items;renderPLog()}
 function mergePos(){POS.j18=[...POSR.j18,...(SHOW_DEMO?[...DEMO_POS.j18,...DEMO_POS.vac].map(a=>({...prow(a),demo:true})):[])];POS.vac=[]}
 function usedVac(){const m=new Map();const L=[...R.values()].sort((a,b)=>(a.st==='ผ่าน'?0:1)-(b.st==='ผ่าน'?0:1)||(a.recv||'9').localeCompare(b.recv||'9'));for(const r of L){const n=normNo(r.nn);if(n&&!m.has(n))m.set(n,r)}return m}
 $('#pKind').addEventListener('change',e=>{PV.kind=e.target.value;PV.n=100;renderPositions()});
@@ -1360,11 +1377,13 @@ $('#pAsOf').addEventListener('input',e=>{e.target.dataset.user='1'});
 $('#pMap').addEventListener('change',e=>{if(e.target.id==='pGov'){PW.gov=e.target.checked;pwPreview();return}const s=e.target.closest('select');if(!s)return;if(s.value==='')delete PW.map[s.dataset.k];else PW.map[s.dataset.k]=+s.value;pwPreview()});
 $('#pCancel').addEventListener('click',()=>{PW=null;$('#pWiz').hidden=true});
 $('#pGo').addEventListener('click',async()=>{const rows=PW.rows||pwRows(),kind=PW.kind,b=$('#pGo');const asOf=$('#pAsOf').value?g2be($('#pAsOf').value):'';if(!asOf){$('#pMsg').textContent='กรุณาใส่วันที่อัปเดตไฟล์';return}b.disabled=true;
+  const seed=kind==='j18'&&!PLOG.length?seedLog():null;
   try{const old=PMETA[kind],size=600,n=Math.ceil(rows.length/size);
     for(let i=0;i<n;i++){$('#pMsg').textContent=`กำลังบันทึก ${Math.min(rows.length,(i+1)*size).toLocaleString()}/${rows.length.toLocaleString()}…`;
       await db.doc(`posdb/${kind}_c${String(i).padStart(3,'0')}`).set({rows:rows.slice(i*size,(i+1)*size)})}
     if(old)for(let i=n;i<old.chunks;i++){try{await db.doc(`posdb/${kind}_c${String(i).padStart(3,'0')}`).delete()}catch(e){}}
     await db.doc(`posdb/${kind}_meta`).set({count:rows.length,chunks:n,file:PW.file,asOf,at:todayBE(),ver:Date.now()});
+    if(kind==='j18')try{await logUpload({file:PW.file,asOf,count:rows.length,vac:rows.filter(r=>!r[1]).length,skip:rows.skip||0,gov:!!(PW.gov&&PW.map.type!==undefined)},seed)}catch(e){toast('นำเข้าแล้ว แต่บันทึกประวัติไม่สำเร็จ')}
     toast(`นำเข้า ${PK[kind].name} ${rows.length.toLocaleString()} ตำแหน่งแล้ว`);PW=null;$('#pWiz').hidden=true;PV.kind=kind}
   catch(e){$('#pMsg').textContent='นำเข้าไม่สำเร็จ ('+(e&&e.code||'error')+') — ลองใหม่อีกครั้ง';b.disabled=false}});
 /* hints inside the request dialog: ค้นเลขที่ตำแหน่งใน จ.18 แล้วเติมข้อมูลให้ */
@@ -1469,6 +1488,7 @@ function attach(){
   db.collection('meet').onSnapshot(s=>{MALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();rerender()},()=>{});
   db.doc('demo/pos').onSnapshot(s=>{DEMO_POS=s.exists?{j18:s.data().j18||[],vac:s.data().vac||[]}:{j18:[],vac:[]};mergePos();rerender()},()=>{});
   for(const k of ['j18','vac'])db.doc(`posdb/${k}_meta`).onSnapshot(s=>loadPos(k,s.exists?s.data():null),()=>{});
+  db.doc('posdb/j18_log').onSnapshot(s=>{PLOG=s.exists?(s.data().items||[]):[];renderPLog()},()=>{});
   db.doc('cfg/budget').onSnapshot(s=>{BUD=s.exists?JSON.parse(JSON.stringify(s.data())):{rounds:[]};rerender()},()=>{});
 }
 let firstPick=false;
