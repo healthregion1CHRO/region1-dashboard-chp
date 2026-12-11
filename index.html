@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ระบบทะเบียนประเมินผลงาน เขต 1</title>
+<meta name="claude:search" content="A registry dashboard for tracking performance-evaluation requests across a regional health network. Units sign in with an organisation password, then review lists, due dates, statuses and import spreadsheets. Green sidebar layout with tables and status pills, like a shared government ledger or case tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,11 +75,34 @@ textarea{min-height:84px;resize:vertical}
 .pill.main{background:light-dark(#fde8d7,#4a2e17);color:light-dark(#8a4510,#ffc89a);font-weight:600}.pill.sub{background:light-dark(#e3f1ff,#1d3247);color:light-dark(#0b5394,#9fcdff);font-weight:600}
 .kpi.on{outline:2px solid var(--g);outline-offset:-2px}
 .who{margin:auto 16px 0;padding:14px 4px 0;border-top:1px solid #ffffff2a;display:grid;gap:6px;color:#fff}.who .btn{justify-self:start;background:#ffffff1a;color:#fff;border-color:#ffffff40}
-#login{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,var(--g),#063d28)}
+#login{position:fixed;inset:0;z-index:50;display:grid;overflow-y:auto;padding:clamp(16px,4vw,48px);background:radial-gradient(120% 90% at 0% 0%,#0f8a59 0%,transparent 55%),linear-gradient(160deg,#0b6b45,#04331f)}
 #login[hidden]{display:none}
-.lbox{background:var(--panel);color:var(--ink);width:min(420px,100%);border-radius:16px;padding:28px 26px;display:grid;gap:6px;box-shadow:0 20px 60px #0005}
-.lbox h1{font-size:22px;margin:6px 0 0;line-height:1.35}.lbox label{margin-top:8px}.lbox .btn{width:100%;justify-content:center;min-height:44px;margin-top:6px}
-.lmark{width:52px;height:52px;border-radius:14px;background:var(--gsoft);color:var(--g);display:grid;place-items:center}.lmark svg{width:28px;height:28px}
+.lwrap{margin:auto;width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);background:var(--panel);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px #00000059}
+.lside{background:#0a5c3b;color:#fff;padding:34px 34px 30px;display:flex;flex-direction:column;gap:14px;position:relative}
+.lbrand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;opacity:.95}
+.lmark{width:40px;height:40px;border-radius:11px;background:#ffffff1f;border:1px solid #ffffff33;display:grid;place-items:center;flex:none}.lmark svg{width:22px;height:22px}
+.ltitle{font-size:clamp(24px,2.7vw,34px);line-height:1.25;font-weight:700;margin:6px 0 0;letter-spacing:-.01em}
+.ltitle span{white-space:nowrap}
+.lside p{margin:0;color:#ffffffcc;font-size:16px;max-width:34ch}
+.lart{flex:1;min-height:190px;display:grid;place-items:center;margin:4px 0}.lart svg{width:100%;max-width:400px;height:auto;display:block}
+.lprov{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.lprov li{font-size:13px;padding:3px 10px;border-radius:999px;background:#ffffff14;border:1px solid #ffffff2e;color:#ffffffe6;white-space:nowrap}
+.lbox{color:var(--ink);padding:44px 40px 36px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.lbox h1{font-size:30px;margin:0;line-height:1.2;letter-spacing:-.01em}
+.lbox .lsub{margin:2px 0 14px;color:var(--mut);font-size:15px}
+.lbox label{margin-top:10px;color:var(--ink);font-weight:500;font-size:15px}
+.lbox select,.lbox input{max-width:100%;min-height:48px;border-radius:10px;padding-inline:13px}
+.lbox select:focus,.lbox input:focus{border-color:var(--g2);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 22%,transparent)}
+.lpw{position:relative}.lpw input{padding-right:52px;letter-spacing:.18em}.lpw input::placeholder{letter-spacing:.1em}
+.lpw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;background:none;border-radius:8px;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.lpw button:hover{color:var(--g2);background:var(--gsoft)}.lpw svg{width:20px;height:20px}
+.lbox .btn{width:100%;justify-content:center;min-height:48px;border-radius:10px;font-size:16px}
+.lbox .btn.pri{font-weight:600;margin-top:4px;transition:background .15s}.lbox .btn.pri:hover{background:#095a3a}
+.lbox .btn.pri:active{transform:translateY(1px)}
+.lbox #lgAdmin{margin-top:8px}
+.lhelp{margin-top:20px;padding:12px 14px;border-radius:10px;background:var(--gsoft);color:var(--ink);font-size:14px;line-height:1.55;display:flex;gap:10px}
+.lhelp svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--g2)}
+@media(max-width:780px){.lwrap{grid-template-columns:minmax(0,1fr);border-radius:18px}.lside{padding:24px 22px 20px;gap:10px}.lart{display:none}.ltitle{font-size:clamp(22px,6vw,26px)}.lbox{padding:28px 22px 24px}.lbox h1{font-size:24px}}
 #pwDlg{width:min(440px,96vw)}#pwDlg label{display:block;margin-top:10px}.who .wbtn{display:flex;gap:6px;flex-wrap:wrap}
 .lerr{color:var(--red);min-height:1.2em;margin:4px 0 0;font-size:14px}
 body.locked header,body.locked main{visibility:hidden}
@@ -204,17 +228,39 @@ legend{font-weight:600;padding:0 6px}
   <div class="who" id="whoBox" hidden><div class="note" style="color:#ffffffb3">เข้าสู่ระบบในนาม</div><b id="whoName"></b><div class="wbtn"><button type="button" class="btn sm" id="pwBtn">เปลี่ยนรหัสผ่าน</button><button type="button" class="btn sm" id="logoutBtn">ออกจากระบบ</button></div></div>
 </header>
 <div id="login" hidden>
+ <div class="lwrap">
+  <aside class="lside">
+    <div class="lbrand"><span class="lmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18" stroke-width="3.2"/></svg></span>เขตสุขภาพที่ 1</div>
+    <div class="ltitle"><span>ระบบทะเบียนประเมินผลงาน</span><br><span>ชำนาญการพิเศษ</span></div>
+    <p>ติดตามคำขอประเมินผลงานของทุกหน่วยงานในเขต จากทะเบียนกลางชุดเดียวกัน</p>
+    <div class="lart" aria-hidden="true"><svg viewBox="0 0 400 250">
+      <rect x="78" y="22" width="256" height="200" rx="10" fill="#ffffff22" transform="rotate(-6 206 122)"/>
+      <rect x="64" y="30" width="268" height="200" rx="10" fill="#fff"/>
+      <path d="M64 40a10 10 0 0 1 10-10h248a10 10 0 0 1 10 10v26H64z" fill="#e3f2ea"/>
+      <rect x="82" y="43" width="112" height="10" rx="5" fill="#0b6b45"/><rect x="268" y="43" width="46" height="10" rx="5" fill="#9fd3b8"/>
+      <g fill="#d3ddd7"><rect x="108" y="86" width="104" height="8" rx="4"/><rect x="108" y="112" width="128" height="8" rx="4"/><rect x="108" y="138" width="88" height="8" rx="4"/><rect x="108" y="164" width="116" height="8" rx="4"/></g>
+      <g fill="#eef2ef"><rect x="108" y="97" width="60" height="5" rx="2.5"/><rect x="108" y="123" width="74" height="5" rx="2.5"/><rect x="108" y="149" width="52" height="5" rx="2.5"/><rect x="108" y="175" width="66" height="5" rx="2.5"/></g>
+      <g><rect x="82" y="84" width="16" height="16" rx="4" fill="#1e8a4c"/><rect x="82" y="110" width="16" height="16" rx="4" fill="#1e8a4c"/><rect x="82" y="136" width="16" height="16" rx="4" fill="#e39b12"/><rect x="82" y="162" width="16" height="16" rx="4" fill="#d3ddd7"/></g>
+      <g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M86 92l3 3 5-6M86 118l3 3 5-6"/></g>
+      <g><rect x="262" y="85" width="52" height="14" rx="7" fill="#d5eedf"/><rect x="262" y="111" width="52" height="14" rx="7" fill="#d5eedf"/><rect x="262" y="137" width="52" height="14" rx="7" fill="#fff0cf"/><rect x="262" y="163" width="52" height="14" rx="7" fill="#edf0ee"/></g>
+      <g stroke="#edf1ee" stroke-width="1.2"><path d="M82 105h232M82 131h232M82 157h232M82 183h232"/></g>
+      <rect x="82" y="200" width="232" height="8" rx="4" fill="#e3f2ea"/><rect x="82" y="200" width="150" height="8" rx="4" fill="#0b6b45"/>
+      <g transform="rotate(-14 330 196)"><circle cx="330" cy="196" r="34" fill="#0a5c3b" fill-opacity=".001" stroke="#f3b23a" stroke-width="3.5"/><circle cx="330" cy="196" r="26" fill="none" stroke="#f3b23a" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M316 196l9 9 18-19" fill="none" stroke="#f3b23a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </svg></div>
+    <ul class="lprov" aria-label="จังหวัดในเขตสุขภาพที่ 1"><li>เชียงใหม่</li><li>ลำพูน</li><li>ลำปาง</li><li>แม่ฮ่องสอน</li><li>เชียงราย</li><li>พะเยา</li><li>แพร่</li><li>น่าน</li></ul>
+  </aside>
   <form class="lbox" id="loginForm" autocomplete="off">
-    <div class="lmark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
-    <h1>ระบบทะเบียนประเมินผลงาน ชำนาญการพิเศษ</h1>
-    <p class="note">เขตสุขภาพที่ 1 · เข้าสู่ระบบด้วยหน่วยงานของท่าน</p>
+    <h1>เข้าสู่ระบบ</h1>
+    <p class="lsub">เลือกหน่วยงานของท่าน แล้วกรอกรหัสผ่านหน่วยงาน</p>
     <label for="lgOrg">หน่วยงาน</label><select id="lgOrg" required></select>
-    <label for="lgCode">รหัสผ่านหน่วยงาน (8 หลัก)</label><input type="password" id="lgCode" required autocomplete="off" maxlength="8" placeholder="••••••••">
+    <label for="lgCode">รหัสผ่านหน่วยงาน (8 หลัก)</label>
+    <div class="lpw"><input type="password" id="lgCode" required autocomplete="off" maxlength="8" inputmode="numeric" placeholder="••••••••"><button type="button" id="lgEye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
     <p class="lerr" id="lgErr" role="alert"></p>
     <button class="btn pri" type="submit" id="lgGo">เข้าสู่ระบบ</button>
     <button class="btn" type="button" id="lgAdmin" hidden>เข้าในฐานะผู้ดูแลระบบ</button>
-    <p class="note" style="margin-top:14px">ยังไม่มีรหัสผ่านหรือลืมรหัสผ่าน? ติดต่อผู้ดูแลระบบระดับเขตเพื่อออกรหัสใหม่ — เมื่อเข้าระบบแล้วเปลี่ยนรหัสผ่านเองได้ที่ปุ่ม “เปลี่ยนรหัสผ่าน”</p>
+    <div class="lhelp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>ยังไม่มีรหัสผ่านหรือลืมรหัสผ่าน ติดต่อผู้ดูแลระบบระดับเขตเพื่อออกรหัสใหม่ เมื่อเข้าระบบแล้วเปลี่ยนรหัสผ่านเองได้ที่ปุ่ม “เปลี่ยนรหัสผ่าน”</span></div>
   </form>
+ </div>
 </div>
 <main>
 <div id="banner"></div>
@@ -963,7 +1009,8 @@ $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const org
   if(!ACC||PWO===null){$('#lgErr').textContent='กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่แล้วลองอีกครั้ง';return}
   const want=wantHash(org);if(!want){$('#lgErr').textContent='หน่วยงานนี้ยังไม่มีรหัสผ่าน — ติดต่อผู้ดูแลระบบระดับเขต';return}
   const h=await hashCode(org,code);if(h!==want){$('#lgErr').textContent='รหัสผ่านไม่ถูกต้อง';$('#lgCode').select();return}
-  $('#lgCode').value='';setSess(org,h)});
+  $('#lgCode').value='';$('#lgCode').type='password';setSess(org,h)});
+$('#lgEye').addEventListener('click',()=>{const i=$('#lgCode'),show=i.type==='password';i.type=show?'text':'password';$('#lgEye').setAttribute('aria-pressed',String(show));$('#lgEye').setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน');i.focus()});
 $('#lgAdmin').addEventListener('click',()=>{if(isAdmin)setSess(REGION,'admin')});
 $('#logoutBtn').addEventListener('click',()=>{SESS=null;ls.set('sess',null);applySession()});
 function checkSess(){if(!SESS||!gateOn)return;if(SESS.h==='admin'){if(!isAdmin){SESS=null;ls.set('sess',null)}return}
