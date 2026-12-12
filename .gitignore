@@ -2,3 +2,8 @@ gas/.clasp.json
 gas/deploy.config.json
 gas/Secret.gs
 รหัสผ่านหน่วยงาน*.csv
+# ทดสอบ
+tests/out/
+tests/*.js
+!tests/mock.js
+__pycache__/
