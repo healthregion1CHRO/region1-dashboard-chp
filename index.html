@@ -454,8 +454,8 @@ legend{font-weight:600;padding:0 6px}
     <p class="note" id="demoNote" style="margin-top:8px"></p>
     <div id="demoList" style="margin-top:6px"></div></div>
   <div class="panel" id="importPanel"><h2>นำเข้าข้อมูลตั้งต้น</h2>
-    <p class="note" id="impNote">ใช้ครั้งเดียวตอนเริ่มระบบ: นำ 505 รายจากไฟล์ทะเบียน Excel (ปีงบ 2569) เข้าฐานข้อมูลของระบบ</p>
-    <div class="row" style="margin-top:8px"><button class="btn pri" id="impBtn" type="button">นำเข้าข้อมูลตั้งต้น</button></div>
+    <p class="note" id="impNote">ใช้ครั้งเดียวตอนเริ่มระบบ: เลือกไฟล์ data.json (ข้อมูล 505 รายจากทะเบียน Excel ปีงบ 2569 — ผู้ดูแลระบบเก็บไว้ในเครื่อง ไม่ได้อยู่บนเว็บไซต์) เพื่อนำเข้าฐานข้อมูลของระบบ</p>
+    <div class="row" style="margin-top:8px"><button class="btn pri" id="impBtn" type="button">นำเข้าข้อมูลตั้งต้น (เลือกไฟล์ data.json)</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
     <div class="prog" style="margin-top:10px" hidden id="impProg"><i></i></div></div>
   <p class="note" id="store">กำลังเชื่อมต่อฐานข้อมูล…</p>
 </section>
@@ -957,11 +957,10 @@ $('#xExport').addEventListener('click',async e=>{const b=e.currentTarget;b.disab
 }catch(err){toast('สร้างไฟล์ Excel ไม่สำเร็จ')}b.disabled=false});
 
 let impRunning=false;
-$('#impBtn').addEventListener('click',async()=>{
-  if(realCount()){toast('ฐานข้อมูลมีข้อมูลแล้ว ไม่ต้องนำเข้าซ้ำ');return}
+async function runImport(D){
   impRunning=true;$('#impBtn').disabled=true;$('#impProg').hidden=false;
   try{
-    const D=await (await fetch('data.json')).json();const SH=[...new Set(D.recs.map(r=>r.sh))];
+    const SH=[...new Set(D.recs.map(r=>r.sh))];
     let old={};try{const s=await db.collection('extra').get();s.docs.forEach(d=>old[d.id]=d.data())}catch(e){}
     let sets={};try{const s=await db.collection('sets').get();s.docs.forEach(d=>sets[d.id]=d.data())}catch(e){}
     const items=D.recs.map((r,i)=>{const id='R'+String(i+1).padStart(4,'0');const x=old[`p${SH.indexOf(r.sh)}-r${r.row}`]||{};
@@ -977,7 +976,11 @@ $('#impBtn').addEventListener('click',async()=>{
     $('#impNote').textContent=`นำเข้าเรียบร้อย ${items.length} ราย`;toast('นำเข้าข้อมูลเรียบร้อย');
   }catch(e){$('#impNote').textContent='นำเข้าไม่สำเร็จ ('+(e&&e.code||e&&e.message||'error')+') — กดอีกครั้งเพื่อทำต่อ';}
   impRunning=false;renderSettings();
-});
+}
+$('#impBtn').addEventListener('click',()=>{if(realCount()){toast('ฐานข้อมูลมีข้อมูลแล้ว ไม่ต้องนำเข้าซ้ำ');return}if(!impRunning)$('#impFile').click()});
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let D;
+  try{D=JSON.parse(await f.text());if(!D||!Array.isArray(D.recs)||!D.meet)throw 0}catch(_){toast('ไฟล์ไม่ถูกต้อง — เลือกไฟล์ data.json ที่ได้จากผู้ดูแลระบบ');return}
+  runImport(D)});
 
 
 
@@ -1448,10 +1451,10 @@ function banner(html){$('#banner').innerHTML=html?`<div class="warn" style="marg
 async function boot(){
   route();
   const C=window.claude;
-  if(!C||!C.use){if(REMOTE_URL){bootRemote();return}await fallback('เปิดหน้านี้ใน claude.ai เพื่อใช้ฐานข้อมูลร่วม — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
+  if(!C||!C.use){if(REMOTE_URL){bootRemote();return}await fallback('เปิดหน้านี้ใน claude.ai เพื่อใช้ฐานข้อมูลร่วม — ไม่มีการแสดงข้อมูลจนกว่าจะเชื่อมต่อได้');return}
   C.use('downloads').then(x=>{dl=x});
   db=await C.use('db');
-  if(!db){await fallback('เชื่อมต่อฐานข้อมูลร่วมไม่ได้ — ตอนนี้แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว');return}
+  if(!db){await fallback('เชื่อมต่อฐานข้อมูลร่วมไม่ได้ — ไม่มีการแสดงข้อมูลจนกว่าจะเชื่อมต่อได้');return}
   try{const u=await C.use('user');try{MYID=u&&u.id?String(await u.id()):null}catch(_){}if(u&&u.can){const w=await u.can('data.write');if(w===false){readOnly=true}}if(u&&u.canEdit)isAdmin=!!(await u.canEdit())}catch(e){}
   gateOn=true;applySession();attach();
 }
@@ -1465,7 +1468,7 @@ function attach(){
     $('#store').textContent=`ฐานข้อมูลร่วม · ${R.size} คำขอ`+(readOnly?' · คุณมีสิทธิ์ดูอย่างเดียว':'');
     banner(ready&&realCount()===0?'ฐานข้อมูลยังว่าง — ไปที่แท็บ <a href="#settings">ข้อมูลและส่งออก</a> แล้วกด “นำเข้าข้อมูลตั้งต้น” (ทำครั้งเดียว)':(readOnly?'คุณมีสิทธิ์ดูอย่างเดียว — ขอสิทธิ์แก้ไขจากเจ้าของระบบเพื่อบันทึกข้อมูล':''));
     if(!firstPick&&R.size){firstPick=true;pickLine(A.sheet)}rerender()},
-    e=>{clearTimeout(tm);fallback('อ่านฐานข้อมูลร่วมไม่ได้ ('+(e&&e.code||'error')+') — แสดงข้อมูลจากไฟล์ Excel แบบอ่านอย่างเดียว')});
+    e=>{clearTimeout(tm);fallback('อ่านฐานข้อมูลร่วมไม่ได้ ('+(e&&e.code||'error')+') — กรุณาโหลดหน้าใหม่อีกครั้ง')});
   db.collection('committee').onSnapshot(s=>{CALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();rerender()},()=>{});
   db.collection('meet').onSnapshot(s=>{MALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();rerender()},()=>{});
   db.doc('demo/pos').onSnapshot(s=>{DEMO_POS=s.exists?{j18:s.data().j18||[],vac:s.data().vac||[]}:{j18:[],vac:[]};mergePos();rerender()},()=>{});
@@ -1518,11 +1521,9 @@ function bootRemote(){
   if(SESS&&SESS.tk){isAdmin=!!SESS.adm;MYID=SESS.adm?'admin':'org_'+orgKey(SESS.org);db.resume(SESS.tk)}else if(SESS){SESS=null;ls.set('sess',null)}
   gateOn=true;applySession();attach();
 }
-async function fallback(msg){readOnly=true;banner(esc(msg));
-  try{const D=await (await fetch('data.json')).json();R=new Map(D.recs.map((r,i)=>{const id='R'+String(i+1).padStart(4,'0');return [id,{id,sh:r.sh,name:r.name,unit:r.unit,prov:r.prov,recv:r.recv,st:r.st,pr:r.pr,title:r.title,idea:r.idea,hist:r.hist,src:`${r.sh} / แถว ${r.row}`,cm:r.cm,r1:r.r1,r2:r.r2,due1:r.due1,fix1:r.fix1,toCom:r.toCom}]}));
-    M=new Map();for(const[sh,L]of Object.entries(D.meet))for(const m of L){const id=sh+m.d;M.set(id,{id,sh,round:m.r,date:m.d})}
-    BUD={rounds:[{name:'งบรอบ 1',date:'2569-02-16',alloc:68000,spent:68000},{name:'งบรอบ 2',date:'2569-06-22',alloc:121000,spent:114000},{name:'งบรอบ 3',date:'2569-09-03',alloc:205000,spent:185000}]};
-    ready=true;pickLine(A.sheet);$('#store').textContent='อ่านอย่างเดียวจากไฟล์ Excel';render()}catch(e){$('#store').textContent='โหลดข้อมูลไม่สำเร็จ'}}
+async function fallback(msg){readOnly=true;banner(esc(msg));R=new Map();M=new Map();ready=true;
+  $('#store').textContent='เชื่อมต่อฐานข้อมูลไม่ได้';document.body.classList.add('locked');$('#login').hidden=false;
+  const f=$('#loginForm');if(f){f.querySelectorAll('input,select,button').forEach(x=>x.disabled=true);const er=$('#lgErr');if(er)er.textContent='เชื่อมต่อฐานข้อมูลไม่ได้ กรุณาลองใหม่อีกครั้งภายหลัง — ไม่มีการแสดงข้อมูลจนกว่าจะเชื่อมต่อได้'}}
 boot();
 }
 </script>

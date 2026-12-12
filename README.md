@@ -33,7 +33,7 @@
 
 ```
 index.html            ตัวระบบ (ไฟล์เดียว)
-data.json             ข้อมูลตั้งต้นสำหรับปุ่ม “นำเข้าข้อมูลตั้งต้น”
+data.json             (ไม่อยู่ใน repo — ผู้ดูแลเก็บไว้ในเครื่อง ใช้เลือกไฟล์ในปุ่ม “นำเข้าข้อมูลตั้งต้น”)
 gas/                  ฐานข้อมูล Google Sheets + Apps Script (Code.gs, Orgs.gs สร้างจาก index.html ด้วย build.js)
 scripts/extract.py    อ่านไฟล์ทะเบียน Excel → JSON
 scripts/build_data.py สร้าง data.json

@@ -7,3 +7,9 @@ tests/out/
 tests/*.js
 !tests/mock.js
 __pycache__/
+
+# ข้อมูลบุคคลจริง — ห้ามขึ้น repo สาธารณะ
+data.json
+old/data.json
+*.xlsx
+!tests/j18_sample.xlsx

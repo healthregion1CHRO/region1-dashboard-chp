@@ -34,7 +34,7 @@ async def main():
         await pg.add_script_tag(path=os.path.join(HERE,'xlsx.js'))
 
         # 1 import
-        await pg.click('#impBtn')
+        await pg.set_input_files('#impFile', os.environ.get('DATA_JSON', os.path.join(HERE, '..', 'data.json')))
         for _ in range(120):
             await pg.wait_for_timeout(500)
             t = await pg.inner_text('#impNote')
