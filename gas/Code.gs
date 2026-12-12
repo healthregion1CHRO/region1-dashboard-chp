@@ -110,6 +110,15 @@ function adminOk_(code) {
   const fb = typeof ADMIN_FALLBACK === 'string' ? ADMIN_FALLBACK : '';
   return (real.length >= 8 && c === real) || (fb.length >= 8 && c === fb);
 }
+// รีเซ็ตรหัสผู้ดูแลครั้งเดียว: ADMIN_RESET_CODE (8 หลัก ใน Secret.gs) กลายเป็นรหัสเขต เมื่อใช้เข้าสู่ระบบครั้งแรก — ใช้ซ้ำเพื่อรีเซ็ตอีกไม่ได้
+function adminReset_(code) {
+  const r = typeof ADMIN_RESET_CODE === 'string' ? ADMIN_RESET_CODE : '';
+  if (!/^[0-9]{8}$/.test(r) || String(code == null ? '' : code).trim() !== r || P.getProperty('RESET_USED') === r) return false;
+  setRegionCode_(hash_(REGION, r));
+  P.setProperty('RESET_USED', r);
+  CACHE.remove('f_' + REGION);
+  return true;
+}
 function setRegionCode_(h) {           // h = null → ลบรหัสเขต (กลับไปใช้รหัสกู้คืน)
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -162,8 +171,10 @@ const API = {
 
   login(org, code) {
     if (org !== REGION && orgNames().indexOf(org) < 0) throw E('bad_org');
-    failCheck_(org);
+    if (org !== REGION) failCheck_(org);
     if (org === REGION) {              // เขต = ผู้ดูแลระบบ
+      if (adminReset_(code)) return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
+      failCheck_(org);
       if (!adminOk_(code)) { failAdd_(org); throw E('bad_code'); }
       return { token: newSession_({ org: REGION, key: 'admin', adm: true }), h: 'admin', org: REGION, adm: true };
     }
