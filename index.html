@@ -357,7 +357,7 @@ legend{font-weight:600;padding:0 6px}
   <div class="kpis" id="uKpi"></div>
   <div class="panel" id="accPanel"><h2>บัญชีผู้ใช้งานของหน่วยงาน</h2>
     <p class="note">ผู้ดูแลระบบสร้างรหัสผ่านตัวเลข 8 หลักให้แต่ละหน่วยงาน หน่วยงานเปลี่ยนรหัสเองได้หลังเข้าระบบ — ระบบเก็บเฉพาะค่าที่เข้ารหัสแล้ว รหัสจะแสดงให้เห็นเพียงครั้งเดียวตอนสร้าง (ดาวน์โหลดเก็บไว้แจ้งหน่วยงาน) การสร้างรหัสใหม่จะทำให้รหัสเดิมของหน่วยงานนั้นใช้ไม่ได้ทันที — ช่อง “รหัสผ่าน” แสดงเฉพาะผู้ดูแลระบบ (เจ้าของ/ผู้แก้ไขอาร์ติแฟกต์) และแสดงได้เฉพาะรหัสที่ออกหรือเปลี่ยนหลังจากเพิ่มช่องนี้ รหัสที่ออกก่อนหน้านั้นให้กด “สร้างรหัสใหม่”</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="accAll" type="button">สร้างรหัสให้หน่วยงานที่ยังไม่มีรหัส</button><button class="btn" id="accReAll" type="button">สร้างรหัสใหม่ทั้งหมด</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="accAll" type="button">สร้างรหัสให้หน่วยงานที่ยังไม่มีรหัส</button><button class="btn" id="accReAll" type="button">สร้างรหัสใหม่ทั้งหมด</button><button class="btn" id="accImp" type="button">นำเข้ารหัสจากไฟล์ Excel</button><input type="file" id="accImpFile" accept=".xlsx,.xls,.csv" hidden></div>
     <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th class="num">ที่</th><th>หน่วยงาน</th><th>จังหวัด</th><th>สิทธิ์การเห็นข้อมูล</th><th class="num">คำขอ</th><th>สถานะรหัส</th><th>รหัสผ่าน <button type="button" class="btn sm" id="pvToggle" aria-pressed="false">แสดง</button></th><th>เข้าใช้ล่าสุด</th><th></th></tr></thead><tbody id="accBody"></tbody></table></div></div>
 </section>
 <section data-tab="committee" hidden>
@@ -1071,6 +1071,20 @@ async function makeCodes(orgs){const cur={...((ACC&&ACC.codes)||{})},out=[];for(
     $('#accNew').innerHTML=out.map(([o,c])=>`<tr><td>${esc(orgLabel(o))}</td><td><code style="font-size:16px;letter-spacing:1px">${esc(c)}</code></td></tr>`).join('');$('#accDlg').showModal();renderAccess()}
   catch(e){toast('บันทึกรหัสไม่สำเร็จ — ต้องเป็นเจ้าของหรือผู้แก้ไขอาร์ติแฟกต์ ('+(e&&e.code||'error')+')')}}
 $('#accAll').addEventListener('click',()=>{const c=(ACC&&ACC.codes)||{};const L=[REGION,...ORG_NAMES].filter(o=>!c[o]);if(!L.length){toast('ทุกหน่วยงานมีรหัสแล้ว');return}makeCodes(L)});
+/* นำเข้ารหัสจากไฟล์ Excel (คอลัมน์ “หน่วยงาน” + “รหัสผ่าน” 8 หลัก) — ใช้ชุดรหัสเดียวกันได้ทุกที่ */
+function orgFromCell(v){const s=String(v||'').trim();if(!s)return null;if(/^เขต/.test(s)||s.includes('ผู้ดูแลระบบ'))return REGION;
+  if(ORG_NAMES.includes(s))return s;const m=s.match(/\(([^()]+)\)\s*$/);if(m&&ORG_NAMES.includes(m[1]))return m[1];return ORG_NAMES.find(o=>orgFull(o)===s)||null}
+$('#accImp').addEventListener('click',()=>{if(!isRegion()||readOnly||!db){toast('ต้องเข้าสู่ระบบในนามผู้ดูแลระบบ');return}$('#accImpFile').click()});
+$('#accImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const X=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');const wb=X.read(await f.arrayBuffer(),{type:'array'});
+    const rows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''});const found=new Map();
+    for(const r of rows){let org=null,code=null;for(const c of r){const s=String(c).trim();if(!org){const o=orgFromCell(s);if(o){org=o;continue}}if(/^\d{8}$/.test(s))code=s}if(org&&code&&!found.has(org))found.set(org,code)}
+    if(!found.size){toast('ไม่พบรายการหน่วยงานกับรหัส 8 หลักในไฟล์');return}
+    const cur={...((ACC&&ACC.codes)||{})},out=[];for(const [o,c] of found){cur[o]=await hashCode(o,c);out.push([o,c])}
+    await db.doc('access/codes').set({codes:cur,updatedAt:Date.now()});ACC={codes:cur};ACC_NEW=out;pvSave(out.map(([o,c])=>[o,c,cur[o]]),'admin');
+    $('#accNew').innerHTML=out.map(([o,c])=>`<tr><td>${esc(orgLabel(o))}</td><td><code style="font-size:16px;letter-spacing:1px">${esc(c)}</code></td></tr>`).join('');$('#accDlg').showModal();renderAccess();
+    toast(`ตั้งรหัสจากไฟล์แล้ว ${out.length} บัญชี`+(found.has(REGION)?' — รหัสผู้ดูแล (เขต) เปลี่ยนตามไฟล์ด้วย':''))}
+  catch(err){toast('นำเข้ารหัสไม่สำเร็จ ('+(err&&err.code||err&&err.message||'error')+')')}});
 let accArm=0;$('#accReAll').addEventListener('click',e=>{const b=e.currentTarget;if(Date.now()-accArm>4000){accArm=Date.now();b.textContent='กดอีกครั้งเพื่อยืนยัน (รหัสเดิมทั้งหมดจะใช้ไม่ได้)';setTimeout(()=>{b.textContent='สร้างรหัสใหม่ทั้งหมด'},4000);return}accArm=0;b.textContent='สร้างรหัสใหม่ทั้งหมด';makeCodes([REGION,...ORG_NAMES])});
 $('#accBody').addEventListener('click',async e=>{const b=e.target.closest('[data-acc]');if(b)makeCodes([b.dataset.acc]);
   const x=e.target.closest('[data-accoff]');if(x){const cur={...((ACC&&ACC.codes)||{})};delete cur[x.dataset.accoff];try{await db.doc('access/codes').set({codes:cur,updatedAt:Date.now()});ACC={codes:cur};renderAccess();toast('ยกเลิกรหัสแล้ว')}catch(_){toast('ยกเลิกไม่สำเร็จ')}}});
