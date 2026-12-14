@@ -471,9 +471,9 @@ legend{font-weight:600;padding:0 6px}
         <div id="j18Hint"></div>
         <div class="g2">
           <div><label for="f_name">ชื่อ-สกุล</label><input type="text" id="f_name"></div>
-          <div><label for="f_sh">ตำแหน่ง</label><select id="f_sh"></select></div>
-          <div><label for="f_unit">หน่วยงาน (แบบย่อ เช่น กลุ่มงานทันตกรรม รพ.ลำปาง)</label><input type="text" id="f_unit"></div>
-          <div><label for="f_prov">ต้นสังกัด</label><select id="f_prov"></select></div>
+          <div hidden><label for="f_sh">ตำแหน่ง</label><select id="f_sh"></select></div>
+          <div hidden><label for="f_unit">หน่วยงาน</label><input type="text" id="f_unit"></div>
+          <div hidden><label for="f_prov">ต้นสังกัด</label><select id="f_prov"></select></div>
           <div><label for="f_recv">วันที่ได้รับคำขอ</label><input type="date" id="f_recv"><div class="note" id="recvTh"></div></div>
         </div>
         <label for="f_title">ชื่อผลงานวิชาการ</label><textarea id="f_title"></textarea>
@@ -563,7 +563,7 @@ const stOpts=cur=>STS.includes(cur)||!cur?STS:[...STS,cur];
 const MON=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MS=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH='๐๑๒๓๔๕๖๗๘๙';
-const LINES=[['พยาบาลวิชาชีพ','พยาบาลวิชาชีพ',''],['นวก.สธ.','นักวิชาการสาธารณสุข',''],['ทันตกรรม','ทันตแพทย์','ด้านทันตกรรม'],['ทันตสาธารณสุข','ทันตแพทย์','ด้านทันตสาธารณสุข'],
+const LINES=[['พยาบาลวิชาชีพ','พยาบาลวิชาชีพ',''],['นวก.สธ.','นักวิชาการสาธารณสุข',''],['นักสาธารณสุข','นักสาธารณสุข',''],['ทันตกรรม','ทันตแพทย์','ด้านทันตกรรม'],['ทันตสาธารณสุข','ทันตแพทย์','ด้านทันตสาธารณสุข'],
 ['เภสัชกร','เภสัชกร',''],['นักกายภาพ','นักกายภาพบำบัด',''],['นักเทคนิค','นักเทคนิคการแพทย์',''],['นักรังสี','นักรังสีการแพทย์',''],['นักวิทยาศาสตร์','นักวิทยาศาสตร์การแพทย์',''],
 ['นักทรัพยากรบุคคล','นักทรัพยากรบุคคล',''],['นักวิชาการเงินและบัญชี','นักวิชาการเงินและบัญชี',''],['นักวิชาการพัสดุ','นักวิชาการพัสดุ',''],['นักจัดการงานทั่วไป','นักจัดการงานทั่วไป',''],
 ['นักวิเคราะห์นโยบายและแผน','นักวิเคราะห์นโยบายและแผน',''],['แพทย์ อายุรกรรม','นายแพทย์','ด้านเวชกรรม สาขาอายุรกรรม'],['แพทย์ ศัลยกรรม','นายแพทย์','ด้านเวชกรรม สาขาศัลยกรรม'],
@@ -607,6 +607,16 @@ function shortUnit(r){const m=(r.unit||'').match(/(รพ\.สต\.|รพร\.|
 const LVRX=/(ชำนาญการพิเศษ|ชำนาญการ|ปฏิบัติการ|เชี่ยวชาญ|ทรงคุณวุฒิ|ชำนาญงาน|ปฏิบัติงาน|อาวุโส)$/;
 const splitPos=s=>{s=String(s||'').trim();const m=s.match(LVRX);return m?[s.slice(0,m.index).trim(),m[0]]:[s,'']};
 const splitUnit=u=>{const L=String(u||'').split('\n').map(s=>s.trim()).filter(Boolean);return L.length>1&&/^(กลุ่มงาน|งาน|ฝ่าย)/.test(L[L.length-1])?[L.slice(0,-1).join('\n'),L[L.length-1]]:[L.join('\n'),'']};
+/* ตำแหน่ง / หน่วยงาน / ต้นสังกัด ดึงจากข้อมูลเดิม (ข้อ 2 ที่เติมจาก จ.18) */
+function shFromPos(op,os){op=String(op||'').trim();if(!op)return '';os=String(os||'').trim();const c=LINES.filter(l=>l[1]===op);if(!c.length)return op;if(c.length===1)return c[0][0];
+  const ex=c.find(l=>l[2]===os);if(ex)return ex[0];const k=l=>l[2].split('สาขา').pop().replace(/^ด้าน/,'');
+  const hit=c.filter(l=>l[2]&&os&&os.includes(k(l))).sort((a,b)=>k(b).length-k(a).length)[0];return (hit||c[0])[0]}
+const abbrUnit=s=>String(s||'').replace(/โรงพยาบาลส่งเสริมสุขภาพตำบล/g,'รพ.สต.').replace(/โรงพยาบาลสมเด็จพระยุพราช/g,'รพร.').replace(/สำนักงานสาธารณสุขอำเภอ/g,'สสอ.').replace(/สำนักงานสาธารณสุขจังหวัด/g,'สสจ.').replace(/โรงพยาบาล/g,'รพ.').replace(/\s+/g,' ').trim();
+function unitFromOld(ou,og){const L=String(ou||'').split('\n').map(s=>s.trim()).filter(Boolean);if(!L.length&&!og)return '';
+  let i=-1;L.forEach((x,j)=>{if(/โรงพยาบาล|รพ\.|สำนักงานสาธารณสุขอำเภอ|สสอ\./.test(x))i=j});
+  const head=i<0?L[L.length-1]||'':L[i],sub=i<0?[]:L.slice(i+1);return abbrUnit([...sub,og,head].filter(Boolean).join(' '))}
+function provFromOld(ou,on){const j=typeof j18By==='function'?j18By(on):null;if(j&&PROVS.includes(String(j.prov||'').trim()))return String(j.prov).trim();
+  const s=String(ou||''),m=s.match(/(?:สาธารณสุขจังหวัด|สสจ\.)\s*(\S+)/);if(m&&PROVS.includes(m[1]))return m[1];return PROVS.find(p=>s.includes(p))||''}
 function annexDefaults(r){const L=LINE[r.sh]||{pos:r.sh,side:''};const [u,g]=splitUnit(unitLines(r,r.prov));
   return {ou:u,og:g,op:L.pos,ol:'ชำนาญการ',os:L.side,on:'',same:true,nu:'',ng:'',np:L.pos,nl:'ชำนาญการพิเศษ',ns:L.side,nn:'',res:'ผ่านพิจารณา'}}
 const ANX=['ou','og','op','ol','os','on','same','nu','ng','np','nl','ns','nn','res'];
@@ -731,7 +741,8 @@ $('#f_recv').addEventListener('input',e=>{$('#recvTh').textContent=e.target.valu
 const meetFor=(sh,round)=>[...M.values()].find(m=>m.sh===sh&&m.round&&m.round===round);
 function fillPrList(sh){$('#prList').innerHTML=[...M.values()].filter(m=>m.sh===sh&&m.round).sort((a,b)=>b.date.localeCompare(a.date)).map(m=>`<option value="${esc(m.round)}">${esc(thDate(m.date))}</option>`).join('')}
 function showPrDate(){const v=$('#f_prDate').value;$('#prDateTh').textContent=v?thDate(g2be(v)):($('#f_pr').value.trim()?'ใส่วันที่ประชุม ระบบจะสร้างการประชุมให้ถ้ายังไม่มี':'')}
-$('#f_pr').addEventListener('change',e=>{const m=meetFor($('#f_sh').value,normRound(e.target.value));if(m)$('#f_prDate').value=be2g(m.date);if(e.target.value.trim()&&$('#f_st').value!=='ผ่าน')$('#f_st').value='ผ่าน';showPrDate()});
+const curSh=()=>shFromPos($('#f_op').value,$('#f_os').value)||$('#f_sh').value;
+$('#f_pr').addEventListener('change',e=>{const m=meetFor(curSh(),normRound(e.target.value));if(m)$('#f_prDate').value=be2g(m.date);if(e.target.value.trim()&&$('#f_st').value!=='ผ่าน')$('#f_st').value='ผ่าน';showPrDate()});
 $('#f_prDate').addEventListener('input',showPrDate);
 let lastAuto='';
 $('#f_unit').addEventListener('focus',()=>{lastAuto=unitLines({...cur,sh:$('#f_sh').value,unit:$('#f_unit').value},orgProv($('#f_prov').value))});
@@ -746,6 +757,9 @@ $('#dSave').addEventListener('click',async()=>{
   const r={...cur};const prevSt=cur.st,prevPr=cur.pr;
   for(const f of FF){const el=$('#f_'+f);let v=f==='same'?el.checked:(f==='recv'||f==='prDate')?g2be(el.value):el.value.trim();if(f==='on'||f==='nn')v=toArabic(v).replace(/[^\d\-\/ ]/g,'');if(f==='pr')v=v?normRound(v):'';r[f]=v}
   r.org=r.prov;r.prov=orgProv(r.org);
+  {const sh=shFromPos(r.op,r.os);if(sh)r.sh=sh;
+   if(normNo(r.on)){const u=unitFromOld(r.ou,r.og),p=provFromOld(r.ou,r.on);if(u)r.unit=u;
+     if(p){const o=orgOf({unit:u||r.unit,prov:p});if(o&&(isRegion()||scopeOrgs().includes(o))){r.org=o;r.prov=orgProv(o)||p}}}}
   const d=annexDefaults(r);for(const k of ['ou','op','os','np','ns','res'])if(r[k]===d[k])delete r[k];if(r.same){delete r.nu;r.same=true}
   if(!r.pr)r.prDate='';
   if(r.pr&&!r.prDate){const m=meetFor(r.sh,r.pr);if(m)r.prDate=m.date;else{toast('กรุณาใส่วันที่ประชุมของมติ '+r.pr);$('#f_prDate').focus();return}}
@@ -1396,7 +1410,7 @@ function fillFromJ18(side,r){const X=side==='o'?['ou','og','op','ol','os']:['nu'
   if(side==='n')lv='ชำนาญการพิเศษ';
   const set=(k,v)=>{$('#f_'+k).value=v};set(X[0],u);set(X[1],g);if(pos)set(X[2],pos);if(lv)set(X[3],lv);set(X[4],r.side||'');
   if(side==='o'&&r.name&&!$('#f_name').value.trim()){$('#f_name').value=r.name}
-  if(side==='o')syncSame()}
+  if(side==='o'){syncSame();fillPrList(curSh())}}
 function lookupNo(side){const el=$(side==='o'?'#f_on':'#f_nn'),n=normNo(el.value);if(!n||n===LF[side])return;const r=j18By(n);if(r){fillFromJ18(side,r);LF[side]=n}}
 function posHints(){
   const box=(side)=>{const el=$(side==='o'?'#f_on':'#f_nn'),n=normNo(el.value),r=j18By(n);
