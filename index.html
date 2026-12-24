@@ -264,9 +264,13 @@ legend{font-weight:600;padding:0 6px}
 <div id="banner"></div>
 
 <section data-tab="overview" hidden>
-  <div class="panel row" style="align-items:center">
-    <div style="flex:3 1 300px"><h2 style="margin:0" id="ovTitle">ภาพรวมทั้งเขต</h2><p class="note" id="ovLede">กำลังโหลด…</p></div>
-    <div><select id="ovProv" aria-label="จังหวัด"></select></div>
+  <div class="panel"><h2 style="margin:0" id="ovTitle">ภาพรวมทั้งเขต</h2><p class="note" id="ovLede">กำลังโหลด…</p>
+    <div class="row" style="margin-top:12px">
+      <div><label for="ovFy">ปีงบประมาณ</label><select id="ovFy"></select></div>
+      <div><label for="ovProv">จังหวัด</label><select id="ovProv"></select></div>
+      <div><label for="ovLine">ตำแหน่ง</label><select id="ovLine"></select></div>
+      <div id="ovCmBox"><label for="ovCm">คณะกรรมการ</label><select id="ovCm"></select></div>
+    </div>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="two">
@@ -275,6 +279,7 @@ legend{font-weight:600;padding:0 6px}
       <div class="bars" id="ovLines"></div></div>
     <div style="display:grid;gap:16px">
       <div class="panel"><h3>แยกตามจังหวัด</h3><div class="bars" id="ovProvs"></div></div>
+      <div class="panel" id="ovCmPanel"><h3>แยกตามคณะกรรมการ</h3><p class="note">นับตามกรรมการหลักที่ระบุในเมนูผลการพิจารณา</p><div class="bars" id="ovCms" style="margin-top:8px;max-height:420px;overflow-y:auto"></div></div>
       <div class="panel"><h3>งบค่าตอบแทนคณะกรรมการ</h3><p class="note" id="ovBudgetNote"></p><div class="bars" id="ovBudget" style="margin-top:8px"></div></div>
     </div>
   </div>
@@ -671,26 +676,49 @@ function stacked(el,rows,sel){
   el.append(tip);
 }
 function renderOverview(){
-  $('#ovProv').innerHTML=opts(PROVS,ovProv,'ทุกจังหวัด');
-  const all=recs(),list=ovProv?all.filter(r=>r.prov===ovProv):all,t=tally(list);
-  $('#ovTitle').textContent=ovProv?'ภาพรวม สสจ.'+ovProv:'ภาพรวมทั้งเขต';
-  $('#ovLede').textContent=ready?(t.total?`ผ่านแล้ว ${t.pass} จาก ${t.total} ราย (${Math.round(100*t.pass/t.total)}%) · ในจำนวนที่ผ่าน ยังไม่มีเลขที่ตำแหน่งที่ขอแต่งตั้ง ${t.missNo} ราย`:'ยังไม่มีคำขอในทะเบียน'):'กำลังโหลด…';
+  const all=recs(),showCm=isRegion(),cmOf=showCm?ovCmIndex():()=>null,cms=new Map();
+  if(showCm)for(const r of all){const g=cmOf(r);if(!cms.has(g.k))cms.set(g.k,g)}
+  if(!cms.has(ovCm))ovCm='';
+  const cmL=[...cms.values()].sort((a,b)=>a.o-b.o||a.label.localeCompare(b.label,'th'));
+  const pd=new Map(all.map(r=>[r.id,prDateOf(r)])),rounds=(BUD&&BUD.rounds)||[],fys=[...new Set([fyOf(todayBE()),...[...pd.values()].map(fyOf),...[...M.values()].map(m=>fyOf(m.date)),...rounds.map(x=>fyOf(x.date))])].filter(Boolean).sort().reverse();
+  const noFy=[...pd.values()].some(d=>!fyOf(d));if(ovFy&&!(ovFy==='-'?noFy:fys.includes(ovFy)))ovFy='';
+  $('#ovFy').innerHTML='<option value="">ทุกปีงบประมาณ</option>'+[...fys.map(y=>[y,'ปีงบประมาณ '+y]),...(noFy?[['-','ยังไม่มีมติที่ผ่าน']]:[])].map(([v,l])=>`<option value="${v}"${v===ovFy?' selected':''}>${l}</option>`).join('');
+  const inFy=d=>!ovFy||(fyOf(d)||'-')===ovFy,inFyM=d=>ovFy==='-'||inFy(d);
+  $('#ovCmBox').hidden=$('#ovCmPanel').hidden=!showCm;
+  $('#ovProv').innerHTML=opts(PROVS,ovProv,'ทุกจังหวัด');$('#ovLine').innerHTML=optsLine(ovLine,'ทุกตำแหน่ง');
+  $('#ovCm').innerHTML='<option value="">ทุกคณะกรรมการ</option>'+cmL.map(g=>`<option value="${esc(g.k)}"${g.k===ovCm?' selected':''}>${esc(g.label)}</option>`).join('');
+  /* แต่ละกราฟใช้ตัวกรองอื่นทั้งหมด ยกเว้นตัวกรองของตัวเอง เพื่อให้ยังเทียบกันได้ */
+  const pick=skip=>all.filter(r=>inFy(pd.get(r.id))&&(skip==='p'||!ovProv||r.prov===ovProv)&&(skip==='l'||!ovLine||r.sh===ovLine)&&(skip==='c'||!ovCm||cmOf(r).k===ovCm));
+  const list=pick(''),t=tally(list);
+  const on=[ovFy&&(ovFy==='-'?'ยังไม่มีมติที่ผ่าน':'ปีงบประมาณ '+ovFy),ovProv&&'จังหวัด'+ovProv,ovLine&&lineLabel(ovLine),ovCm&&cms.get(ovCm).label].filter(Boolean);
+  $('#ovTitle').textContent=on.length?'ภาพรวม '+on.join(' · '):'ภาพรวมทั้งเขต';
+  $('#ovLede').textContent=ready?(t.total?`${ovFy&&ovFy!=='-'?`นับตามวันที่ประชุม (มติที่ผ่าน) ${t.total} ราย`:`ผ่านแล้ว ${t.pass} จาก ${t.total} ราย (${Math.round(100*t.pass/t.total)}%)`} · ในจำนวนที่ผ่าน ยังไม่มีเลขที่ตำแหน่งที่ขอแต่งตั้ง ${t.missNo} ราย`:on.length?'ไม่มีคำขอตามตัวกรองนี้':'ยังไม่มีคำขอในทะเบียน'):'กำลังโหลด…';
   $('#kpis').innerHTML=[['คำขอทั้งหมด',t.total,'ราย'],['ผ่าน',t.pass,t.total?Math.round(100*t.pass/t.total)+'% ของคำขอ':''],['อยู่ระหว่างแก้ไข',t.fix,'ทั้งในสาระและไม่ใช่สาระ'],['ไม่ผ่าน',t.fail,'ราย'],['รอพิจารณา',t.wait,'ยังไม่มีผล']]
     .map(([a,b,c])=>`<div class="panel kpi"><span>${a}</span><b>${ready?b:'—'}</b><small>${esc(c)}</small></div>`).join('');
-  const byLine=new Map();for(const r of list){if(!byLine.has(r.sh))byLine.set(r.sh,[]);byLine.get(r.sh).push(r)}
-  stacked($('#ovLines'),[...byLine].map(([k,v])=>({label:lineLabel(k),...tally(v)})).sort((a,b)=>b.total-a.total));
-  const byP=PROVS.concat(['ไม่ระบุ']).map(p=>({label:p,...tally(all.filter(r=>(r.prov||'ไม่ระบุ')===p))})).filter(x=>x.total);
+  const byLine=new Map();for(const r of pick('l')){if(!byLine.has(r.sh))byLine.set(r.sh,[]);byLine.get(r.sh).push(r)}
+  stacked($('#ovLines'),[...byLine].map(([k,v])=>({label:lineLabel(k),...tally(v)})).sort((a,b)=>b.total-a.total),ovLine&&lineLabel(ovLine));
+  const pL=pick('p'),byP=PROVS.concat(['ไม่ระบุ']).map(p=>({label:p,...tally(pL.filter(r=>(r.prov||'ไม่ระบุ')===p))})).filter(x=>x.total);
   stacked($('#ovProvs'),byP,ovProv);
-  const b=(BUD&&BUD.rounds)||[];const A=b.reduce((s,x)=>s+(+x.alloc||0),0),S=b.reduce((s,x)=>s+(+x.spent||0),0);
-  $('#ovBudgetNote').textContent=b.length?`เบิกแล้ว ${S.toLocaleString()} จากที่ได้รับจัดสรร ${A.toLocaleString()} บาท · คงเหลือ ${(A-S).toLocaleString()} บาท`:'ยังไม่ได้บันทึกงบประมาณ (เพิ่มได้ที่แท็บ “ข้อมูลและส่งออก”)';
+  if(showCm){const cL=pick('c');stacked($('#ovCms'),cmL.map(g=>({label:g.label,...tally(cL.filter(r=>cmOf(r).k===g.k))})).filter(x=>x.total),ovCm&&cms.get(ovCm).label)}
+  const b=rounds.filter(x=>inFyM(x.date));const A=b.reduce((s,x)=>s+(+x.alloc||0),0),S=b.reduce((s,x)=>s+(+x.spent||0),0);
+  $('#ovBudgetNote').textContent=b.length?`เบิกแล้ว ${S.toLocaleString()} จากที่ได้รับจัดสรร ${A.toLocaleString()} บาท · คงเหลือ ${(A-S).toLocaleString()} บาท`:rounds.length?'ไม่มีรอบจัดสรรงบในปีที่เลือก':'ยังไม่ได้บันทึกงบประมาณ (เพิ่มได้ที่แท็บ “ข้อมูลและส่งออก”)';
   const mx=Math.max(...b.map(x=>+x.alloc||0),1);
   $('#ovBudget').innerHTML=b.map(x=>`<div class="bar"><span class="l">${esc(x.name)}</span><div class="track" style="width:${100*(+x.alloc||0)/mx}%"><span style="width:${100*(+x.spent||0)/((+x.alloc)||1)}%;background:var(--g2)"></span></div><span class="n" style="font-size:12px">${Math.round(100*(+x.spent||0)/((+x.alloc)||1))}%</span></div>`).join('');
-  const mm=new Map();for(const m of M.values()){if(!m.date)continue;const k=m.date.slice(0,7);mm.set(k,(mm.get(k)||0)+1)}
+  const mL=[...M.values()].filter(m=>(!ovLine||m.sh===ovLine)&&inFyM(m.date)),mm=new Map();for(const m of mL){if(!m.date)continue;const k=m.date.slice(0,7);mm.set(k,(mm.get(k)||0)+1)}
   const ks=[...mm.keys()].sort();const mmax=Math.max(...mm.values(),1);
-  $('#ovMeetNote').textContent=`ทุกตำแหน่ง · รวม ${M.size} ครั้ง`;
+  $('#ovMeetNote').textContent=`${ovLine?lineLabel(ovLine):'ทุกตำแหน่ง'}${ovFy&&ovFy!=='-'?' · ปีงบประมาณ '+ovFy:''} · รวม ${mL.length} ครั้ง`;
   $('#ovMeet').innerHTML=ks.map(k=>{const[y,m]=k.split('-').map(Number);return `<div><b>${mm.get(k)}</b><i style="height:${120*mm.get(k)/mmax}px"></i><span>${MS[m-1]} ${String(y).slice(2)}</span></div>`}).join('')||'<p class="note">ยังไม่มีการประชุม</p>';
 }
-let ovProv=orgProv(myOrg);
+let ovProv=orgProv(myOrg),ovLine='',ovCm='',ovFy='';
+/* ปีงบประมาณ (1 ต.ค.–30 ก.ย.) จากวันที่ พ.ศ. YYYY-MM-DD; คำขอใช้วันที่ประชุม (มติที่ผ่าน) การประชุมใช้วันที่ประชุม งบใช้วันที่จัดสรร */
+const fyOf=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?String(+m[1]+(+m[2]>=10?1:0)):''};
+$('#ovFy').addEventListener('change',e=>{ovFy=e.target.value;renderOverview()});
+/* คำขอ → คณะกรรมการ: จับคู่ชื่อกรรมการหลักของคำขอกับชุดที่มีชื่อนั้นเป็นกรรมการหลัก; ไม่พบชุด = แสดงชื่อกรรมการ */
+function ovCmIndex(){const by=new Map();committeesSorted().forEach((c,i)=>{for(const m of c.members||[])if(m.role==='กรรมการหลัก'&&nmKey(m.name)){const k=nmKey(m.name);if(!by.has(k))by.set(k,[]);by.get(k).push({k:'c:'+c.id,o:i,label:`ชุดที่ ${c.no||'…'} · ${m.name}`,lines:c.lines||[]})}});
+  const names=new Map(),none={k:'-',o:9999,label:'ยังไม่ระบุกรรมการ'};
+  return r=>{const k=nmKey(r.cm);if(!k)return none;const L=by.get(k);if(L)return L.find(x=>x.lines.includes(r.sh))||L[0];if(!names.has(k))names.set(k,{k:'n:'+k,o:9000,label:String(r.cm).trim()});return names.get(k)}}
+$('#ovLine').addEventListener('change',e=>{ovLine=e.target.value;renderOverview()});
+$('#ovCm').addEventListener('change',e=>{ovCm=e.target.value;renderOverview()});
 $('#ovProv').addEventListener('change',e=>{ovProv=e.target.value;renderOverview()});
 
 /* ---------- register ---------- */
