@@ -266,7 +266,7 @@ legend{font-weight:600;padding:0 6px}
 <section data-tab="overview" hidden>
   <div class="panel row" style="align-items:center">
     <div style="flex:3 1 300px"><h2 style="margin:0" id="ovTitle">ภาพรวมทั้งเขต</h2><p class="note" id="ovLede">กำลังโหลด…</p></div>
-    <div><label for="ovProv">สสจ.</label><select id="ovProv"></select></div>
+    <div><select id="ovProv" aria-label="จังหวัด"></select></div>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="two">
@@ -840,8 +840,8 @@ function annexGroups(){const people=lineRecs(A.sheet).filter(r=>A.sel.has(r.id))
   return [...m].sort((a,b)=>ix(a[0])-ix(b[0])).map(([org,people])=>({org,people}))}
 const provFull=p=>p?'สำนักงานสาธารณสุขจังหวัด'+p:'เขตสุขภาพที่ 1';
 const model=()=>{const g=annexGroups(),people=g.flatMap(x=>x.people);return {pos:posTitle(),round:A.round||'……',date:A.date?thDate(A.date):'……………',groups:g,people,demo:people.some(p=>p.r.demo)}};
-const cellOld=o=>[...(o.ou||'').split('\n').filter(Boolean),...(o.og?[o.og]:[]),(o.op||'')+(o.ol||''),...(o.os?[`(${o.os})`]:[])];
-const cellNew=o=>[...(o.nu||'').split('\n').filter(Boolean),...(o.ng?[o.ng]:[]),(o.np||'')+(o.nl||''),...(o.ns?[`(${o.ns})`]:[])];
+const cellOld=o=>[...(o.ou||'').split('\n').filter(Boolean),...(o.og?[o.og]:[]),(o.op||'')+(o.ol||''),...(o.os?[`(${o.os})`]:[]),...(o.om?[o.om]:[])];
+const cellNew=o=>[...(o.nu||'').split('\n').filter(Boolean),...(o.ng?[o.ng]:[]),(o.np||'')+(o.nl||''),...(o.ns?[`(${o.ns})`]:[]),...(o.nm?[o.nm]:[])];
 function pagesHTML(Md,forPrint){
   const gap=t=>t?esc(dg(t)):(forPrint?'..................':'<span class="gap">ยังไม่กรอก</span>');
   const st=Md.demo?'<span class="stamp">ข้อมูลจำลอง</span>':'';
