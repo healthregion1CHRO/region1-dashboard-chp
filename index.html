@@ -498,6 +498,7 @@ legend{font-weight:600;padding:0 6px}
         <div class="g3"><div><label for="f_np">ชื่อตำแหน่ง</label><input type="text" id="f_np"></div>
           <div><label for="f_nl">ระดับ</label><input type="text" id="f_nl" list="lvList"></div>
           <div><label for="f_ns">ด้าน / สาขา</label><input type="text" id="f_ns"></div></div>
+        <label for="f_nm">สายงานทางการบริหาร (ถ้ามี)</label><input type="text" id="f_nm" placeholder="เช่น หัวหน้ากลุ่มงาน…">
         <datalist id="lvList"><option value="ปฏิบัติการ"><option value="ชำนาญการ"><option value="ชำนาญการพิเศษ"><option value="เชี่ยวชาญ"></datalist>
         <input type="hidden" id="f_res">
       </fieldset>
@@ -717,7 +718,7 @@ $('#rNew').addEventListener('click',()=>openRec(null));
 
 /* ---------- record dialog ---------- */
 let cur=null,delArm=false;
-const FF=['sh','name','unit','prov','recv','st','pr','prDate','title','idea','note','ou','og','op','ol','os','om','on','same','nu','ng','np','nl','ns','nn','res'];
+const FF=['sh','name','unit','prov','recv','st','pr','prDate','title','idea','note','ou','og','op','ol','os','om','on','same','nu','ng','np','nl','ns','nm','nn','res'];
 function fillRec(o){
   $('#f_sh').innerHTML=optsLine(o.sh);$('#f_prov').innerHTML=opts(ORG_NAMES,orgOf(o),'— ไม่ระบุ —');$('#f_st').innerHTML=opts(stOpts(o.st),o.st||'รอพิจารณา');
   for(const f of FF){const el=$('#f_'+f);if(f==='same')el.checked=!!o.same;else if(f==='recv'||f==='prDate')el.value=be2g(o[f]);else if(f!=='sh'&&f!=='prov'&&f!=='st')el.value=o[f]??''}
@@ -962,11 +963,11 @@ function readBudget(){for(const el of $$('#bBody input')){const i=+el.dataset.b,
 $('#bSave').addEventListener('click',async()=>{if(!BUD)return;readBudget();try{await db.doc('cfg/budget').set(JSON.parse(JSON.stringify(BUD)));toast('บันทึกงบประมาณแล้ว')}catch(e){toast('บันทึกไม่สำเร็จ ('+(e&&e.code||'error')+')')}});
 $('#xExport').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{
   const XL=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX');
-  const H=['รหัส','ตำแหน่ง','ชื่อ-สกุล','หน่วยงาน','ต้นสังกัด','ผลล่าสุด','ผ่านในมติ','วันที่ประชุม (มติที่ผ่าน)','วันที่ได้รับคำขอ','ตำแหน่งเลขที่ (เดิม)','ตำแหน่งเลขที่ (ที่ขอ)','ด้าน/สาขา','ชื่อผลงานวิชาการ','ข้อเสนอแนวคิด','ส่วนราชการเดิม','ตำแหน่งเดิม','สายงานทางการบริหาร','ส่วนราชการที่ขอ','ตำแหน่งที่ขอ','หมายเหตุ','ประวัติผล','ที่มา'];
-  const rows=recs().sort((a,b)=>a.id<b.id?-1:1).map(r=>{const o=full(r);return [r.id,lineLabel(r.sh),r.name,r.unit,orgOf(r),r.st,r.pr,prDateOf(r)?thDate(prDateOf(r)):'',r.recv?thDate(r.recv):'',o.on,o.nn,o.os,r.title,r.idea,[o.ou,o.og].filter(Boolean).join('\n'),(o.op||'')+(o.ol||''),o.om||'',[o.nu,o.ng].filter(Boolean).join('\n'),(o.np||'')+(o.nl||''),r.note||'',
+  const H=['รหัส','ตำแหน่ง','ชื่อ-สกุล','หน่วยงาน','ต้นสังกัด','ผลล่าสุด','ผ่านในมติ','วันที่ประชุม (มติที่ผ่าน)','วันที่ได้รับคำขอ','ตำแหน่งเลขที่ (เดิม)','ตำแหน่งเลขที่ (ที่ขอ)','ด้าน/สาขา','ชื่อผลงานวิชาการ','ข้อเสนอแนวคิด','ส่วนราชการเดิม','ตำแหน่งเดิม','สายงานทางการบริหาร (เดิม)','ส่วนราชการที่ขอ','ตำแหน่งที่ขอ','สายงานทางการบริหาร (ที่ขอ)','หมายเหตุ','ประวัติผล','ที่มา'];
+  const rows=recs().sort((a,b)=>a.id<b.id?-1:1).map(r=>{const o=full(r);return [r.id,lineLabel(r.sh),r.name,r.unit,orgOf(r),r.st,r.pr,prDateOf(r)?thDate(prDateOf(r)):'',r.recv?thDate(r.recv):'',o.on,o.nn,o.os,r.title,r.idea,[o.ou,o.og].filter(Boolean).join('\n'),(o.op||'')+(o.ol||''),o.om||'',[o.nu,o.ng].filter(Boolean).join('\n'),(o.np||'')+(o.nl||''),o.nm||'',r.note||'',
     [r.hist,...(r.rounds||[]).map(x=>`${x.res}${x.r?' ('+x.r+')':''}`)].filter(Boolean).join(' → '),r.src||'']});
   const mrows=meetsSorted().map(m=>[lineLabel(m.sh),m.round,thDate(m.date)]);
-  const wb=XL.utils.book_new();const ws=XL.utils.aoa_to_sheet([H,...rows]);ws['!cols']=H.map((_,i)=>({wch:[8,18,26,32,10,12,9,18,16,12,12,22,50,50,40,26,26,40,28,20,40,20][i]}));
+  const wb=XL.utils.book_new();const ws=XL.utils.aoa_to_sheet([H,...rows]);ws['!cols']=H.map((_,i)=>({wch:[8,18,26,32,10,12,9,18,16,12,12,22,50,50,40,26,26,40,28,26,20,40,20][i]}));
   XL.utils.book_append_sheet(wb,ws,'ทะเบียน');XL.utils.book_append_sheet(wb,XL.utils.aoa_to_sheet([['ตำแหน่ง','มติครั้งที่','วันที่ประชุม'],...mrows]),'การประชุม');
   const buf=XL.write(wb,{type:'array',bookType:'xlsx'});await save(`ทะเบียนประเมินผลงาน เขต1 ${thShort(todayBE()).replace(/\s/g,' ')}.xlsx`,new Blob([buf]));
 }catch(err){toast('สร้างไฟล์ Excel ไม่สำเร็จ')}b.disabled=false});
