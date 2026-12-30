@@ -1193,6 +1193,8 @@ $('#dXlsx').addEventListener('click',async()=>{try{const X=await loadLib('https:
   await save(`แจ้งครบกำหนดส่ง ${thShort(todayBE())}.xlsx`,new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}catch(e){toast('ส่งออกไม่สำเร็จ')}});
 /* ---------- คณะกรรมการ ---------- */
 const ROLES=['กรรมการหลัก','กรรมการย่อย'];
+/* ค่าที่เก็บยังเป็น กรรมการหลัก/กรรมการย่อย (ใช้จับคู่กับผลการพิจารณา) — เปลี่ยนเฉพาะคำที่แสดง */
+const roleLabel=(r,no)=>r==='กรรมการหลัก'?'ประธานชุดที่ '+(no||'…'):r==='กรรมการย่อย'||!r?'กรรมการชุดที่ '+(no||'…'):r;
 const defRoles=['กรรมการหลัก','กรรมการย่อย','กรรมการย่อย','กรรมการย่อย','กรรมการย่อย'];
 let CV={line:'',q:''},CE=null;
 const nmKey=s=>String(s||'').replace(/^(นาย|นางสาว|นาง|นพ\.|พญ\.|ทพ\.|ทพญ\.|ภก\.|ภญ\.|ดร\.)\s*/,'').replace(/\s+/g,'');
@@ -1221,11 +1223,11 @@ function renderCommittee(){
       <p class="note" style="margin:4px 0 0">${(c.lines||[]).length?'ประเมินตำแหน่ง: '+(c.lines||[]).map(l=>esc(lineLabel(l))).join(', '):'ยังไม่ระบุตำแหน่งที่ประเมิน'}${c.ref?' · '+esc(c.ref):''}${c.note?' · '+esc(c.note):''}</p></div>
       <button class="btn sm" type="button" data-cedit="${esc(c.id)}"${readOnly||!db?' disabled':''}>แก้ไข</button></div>
     <div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th style="width:44px">ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th class="hide-s">หน่วยงาน</th><th>ตำแหน่งในคณะ</th><th class="num">กรรมการหลัก (ราย)</th></tr></thead>
-    <tbody>${(c.members||[]).filter(m=>m.name||m.pos).map((m,i)=>{const n=cnt.get(nmKey(m.name))||0;return `<tr><td>${i+1}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.pos)}</td><td class="hide-s">${esc(m.unit)}</td><td>${m.role==='กรรมการหลัก'?'<span class="pill main">กรรมการหลัก</span>':esc(m.role)}</td><td class="num">${n?`<a href="#results" data-cm="${esc(m.name)}">${n}</a>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">ยังไม่มีรายชื่อ</td></tr>'}</tbody></table></div></div>`).join('')
-    ||`<div class="panel"><p class="note" style="margin:0">${C.size?'ไม่มีชุดกรรมการตามเงื่อนไขนี้':'ยังไม่มีข้อมูลคณะกรรมการ — กด “+ เพิ่มคณะกรรมการหลัก ชุดที่…” เพื่อเริ่ม (แต่ละชุดมีกรรมการหลัก 1 คน และกรรมการย่อย 4 คนเป็นค่าเริ่มต้น เพิ่มหรือลดได้)'}</p></div>`;
+    <tbody>${(c.members||[]).filter(m=>m.name||m.pos).map((m,i)=>{const n=cnt.get(nmKey(m.name))||0;return `<tr><td>${i+1}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.pos)}</td><td class="hide-s">${esc(m.unit)}</td><td>${m.role==='กรรมการหลัก'?`<span class="pill main">${esc(roleLabel(m.role,c.no))}</span>`:esc(roleLabel(m.role,c.no))}</td><td class="num">${n?`<a href="#results" data-cm="${esc(m.name)}">${n}</a>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">ยังไม่มีรายชื่อ</td></tr>'}</tbody></table></div></div>`).join('')
+    ||`<div class="panel"><p class="note" style="margin:0">${C.size?'ไม่มีชุดกรรมการตามเงื่อนไขนี้':'ยังไม่มีข้อมูลคณะกรรมการ — กด “+ เพิ่มคณะกรรมการหลัก ชุดที่…” เพื่อเริ่ม (แต่ละชุดมีประธาน 1 คน และกรรมการ 4 คนเป็นค่าเริ่มต้น เพิ่มหรือลดได้)'}</p></div>`;
   fillCmList()}
 function memRow(m,i){const R2=ROLES.includes(m.role)||!m.role?ROLES:[...ROLES,m.role];return `<tr><td>${i+1}</td><td><input type="text" data-f="name" value="${esc(m.name||'')}" aria-label="ชื่อกรรมการคนที่ ${i+1}"></td><td><input type="text" data-f="pos" value="${esc(m.pos||'')}" placeholder="เช่น พยาบาลวิชาชีพชำนาญการพิเศษ" aria-label="ตำแหน่งกรรมการคนที่ ${i+1}"></td>
-  <td><input type="text" data-f="unit" value="${esc(m.unit||'')}" placeholder="เช่น รพ.ลำปาง" aria-label="หน่วยงานกรรมการคนที่ ${i+1}"></td><td><select data-f="role" aria-label="ตำแหน่งในคณะของคนที่ ${i+1}">${R2.map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}</select></td>
+  <td><input type="text" data-f="unit" value="${esc(m.unit||'')}" placeholder="เช่น รพ.ลำปาง" aria-label="หน่วยงานกรรมการคนที่ ${i+1}"></td><td><select data-f="role" aria-label="ตำแหน่งในคณะของคนที่ ${i+1}">${R2.map(r=>`<option value="${esc(r)}"${r===m.role?' selected':''}>${esc(roleLabel(r,$('#c_no').value.trim()))}</option>`).join('')}</select></td>
   <td><button type="button" class="btn sm" data-rm="${i}" aria-label="ลบแถวที่ ${i+1}">✕</button></td></tr>`}
 function readMem(){return [...$('#c_mem tbody').rows].map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-f]')].map(el=>[el.dataset.f,el.value.trim()])))}
 function drawMem(list){$('#c_mem tbody').innerHTML=list.map(memRow).join('')}
@@ -1269,6 +1271,7 @@ $('#cImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.t
   if(!confirm(`นำเข้าคณะกรรมการ ${L.length} ชุด รวม ${L.reduce((a,c)=>a+c.members.length,0)} รายชื่อ`+(again?`\n• แทนที่ชุดที่เคยนำเข้าไว้ ${again} ชุด (การแก้ไขในชุดเหล่านั้นจะหายไป)`:'')+(others.length?`\n• ชุดอื่นที่มีอยู่ ${others.length} ชุด คงไว้ตามเดิม`:'')+(noLine?`\n• ${noLine} ชุดจับคู่ตำแหน่งที่ประเมินไม่ได้ ต้องเลือกเองหลังนำเข้า`:'')+(moved?`\n• เปลี่ยนเลขชุด ${moved} ชุด เพราะเลขซ้ำกับชุดที่มีอยู่`:'')))return;
   try{await Promise.all(L.map(c=>db.doc('committee/'+c.id).set(c)));L.forEach(c=>CALL.set(c.id,c));applyDemo();toast(`นำเข้าแล้ว ${L.length} ชุด`);rerender()}catch(x){toast('นำเข้าไม่สำเร็จ ('+(x&&x.code||'error')+')')}});
 $('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-cedit]');if(b)openCommittee(b.dataset.cedit);const a=e.target.closest('[data-cm]');if(a){e.preventDefault();RS.q=a.dataset.cm;RS.f='all';RS.keep.clear();$('#sQ').value=RS.q;$('#sF').value='all';location.hash='#results'}});
+$('#c_no').addEventListener('input',()=>drawMem(readMem()));
 $('#c_add').addEventListener('click',()=>{const L=readMem();L.push({name:'',pos:'',unit:'',role:'กรรมการย่อย'});drawMem(L)});
 $('#c_mem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){const L=readMem();L.splice(+b.dataset.rm,1);drawMem(L)}});
 $('#cLine').addEventListener('change',e=>{CV.line=e.target.value;renderCommittee()});
