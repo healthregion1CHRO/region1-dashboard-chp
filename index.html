@@ -371,7 +371,7 @@ legend{font-weight:600;padding:0 6px}
             <div><label for="cLine">ตำแหน่งที่ประเมิน</label><select id="cLine"></select></div>
       <div style="flex:2"><label for="cQ">ค้นหา</label><input type="search" id="cQ" placeholder="ชื่อกรรมการ ตำแหน่ง หรือชื่อชุด"></div>
       <button class="btn pri" id="cNew" type="button">+ เพิ่มคณะกรรมการหลัก ชุดที่…</button>
-      <button class="btn" id="cImp" type="button">นำเข้าจากไฟล์ (.json)</button><input type="file" id="cImpFile" accept=".json,application/json" hidden>
+      <button class="btn" id="cImp" type="button">นำเข้าจากไฟล์ Excel (.xlsx)</button><input type="file" id="cImpFile" accept=".xlsx,.xls" hidden>
     </div>
     <p class="note" id="cSum" style="margin-top:8px"></p>
   </div>
@@ -1234,15 +1234,38 @@ function openCommittee(id){const c=id?C.get(id):null;CE=c?JSON.parse(JSON.string
   $('#c_lines').innerHTML=LINES.map(l=>`<label><input type="checkbox" value="${esc(l[0])}"${(CE.lines||[]).includes(l[0])?' checked':''}>${esc(lineLabel(l[0]))}</label>`).join('');
   drawMem(CE.members.length?CE.members:defRoles.map(role=>({name:'',pos:'',unit:'',role})));$('#cDel').hidden=!c;$('#cSave').disabled=readOnly||!db;$('#cdlg').showModal()}
 $('#cNew').addEventListener('click',()=>openCommittee(null));
-/* นำเข้าชุดกรรมการจากไฟล์ {kind:'committees',sets:[…]} — id คงที่ นำเข้าซ้ำ = แทนที่ชุดเดิม; เลขชุดชนกับชุดอื่น = ใช้เลขถัดไป */
+/* อ่านไฟล์คำสั่งแต่งตั้งกรรมการ (Excel): หนึ่งแผ่นงานต่อหนึ่งตำแหน่ง · A=ลำดับ B=ชื่อ C=สกุล D=ตำแหน่ง E=หน่วยงาน F=หน้าที่ (D/E ต่อบรรทัดได้) · ประธาน=กรรมการหลัก · ไม่นำเข้าเลขานุการ */
+const CM_SIDE=[['ออร์โธ','แพทย์ ศัลย ออร์โธ'],['อายุรกรรม','แพทย์ อายุรกรรม'],['ศัลยกรรม','แพทย์ ศัลยกรรม'],['กุมาร','แพทย์ กุมาร'],['สูติ','แพทย์ สูติ'],['จักษุ','แพทย์ จักษุ'],['โสต','แพทย์ โสต'],['วิสัญญี','แพทย์ วิสัญญี'],['รังสี','แพทย์ รังสี'],['นิติเวช','แพทย์ นิติเวช'],['พยาธิ','แพทย์ พยาธิ'],['จิตเวช','แพทย์ จิตเวช'],['ฟื้นฟู','แพทย์ ฟื้นฟู'],['ป้องกัน','แพทย์ เวชกรรมป้องกัน'],['ครอบครัว','แพทย์ FM'],['ฉุกเฉิน','แพทย์ ER'],['ทั่วไป','แพทย์ เวชฯทั่วไป']];
+function parseCmXlsx(X,wb,fname){
+  const sets=[],yr=(String(fname).match(/25\d\d(?!.*25\d\d)/)||['x'])[0];
+  const cl=v=>String(v==null?'':v).replace(/[๐-๙]/g,c=>'๐๑๒๓๔๕๖๗๘๙'.indexOf(c)).replace(/\s+/g,' ').trim();
+  const fix=s=>s.replace(/นายแพท์/g,'นายแพทย์').replace(/สาขาสาขา/g,'สาขา').replace(/ศสาตร์/g,'ศาสตร์');
+  for(const sn of wb.SheetNames){const ws=wb.Sheets[sn];if(!ws||!ws['!ref'])continue;const end=X.utils.decode_range(ws['!ref']).e.r;let ref='',pos='',cur=null,m=null;
+    const open=t=>{const P=LINES.filter(l=>l[1]===pos);let k=P.length===1?P[0][0]:'';
+      if(pos==='ทันตแพทย์')k=/สาธารณสุข/.test(t)?'ทันตสาธารณสุข':/ทันตกรรม/.test(t)?'ทันตกรรม':'';
+      if(pos==='นายแพทย์'){const x=CM_SIDE.find(x=>t.includes(x[0]));k=x?x[1]:''}
+      cur={lines:k?[k]:[],ref,note:t?'ในคำสั่ง: '+t:'',members:[]};sets.push(cur);m=null};
+    for(let r=0;r<=end;r++){const [A,B,C1,D,E,F]=[0,1,2,3,4,5].map(c=>{const x=ws[X.utils.encode_cell({r,c})];return x?cl(x.v):''});
+      if(/^แนบท้าย/.test(A))ref=A;
+      if(/^บัญชีรายชื่อ/.test(A)){cur=null;m=null;continue}
+      const t=A.match(/^ตำแหน่ง\s*(.+?)\s*ชำนาญการพิเศษ/);if(t){pos=t[1];continue}
+      if(!F&&/^\(?(คณะที่|ด้าน)/.test(B)){open(B.replace(/^\((.*)\)$/,'$1'));continue}
+      if(/^\d+$/.test(A)&&F){m=null;if(!/กรรมการ/.test(F)||/เลขา/.test(F))continue;if(!cur)open('');
+        m={name:[B,C1].filter(Boolean).join(' '),pos:D,unit:E,role:/^ประธาน/.test(F)?'กรรมการหลัก':'กรรมการย่อย'};cur.members.push(m);continue}
+      if(m&&!A&&!B&&(D||E)){if(D)m.pos+=(/^ชำนาญการพิเศษ/.test(D)?'':' ')+D;if(E)m.unit=m.unit.endsWith('-')?m.unit.slice(0,-1)+E:(m.unit+' '+E).trim()}}}
+  const L=sets.filter(s=>s.members.length);
+  return{kind:'committees',sets:L.map((s,i)=>({id:'ord'+yr+'-'+String(i+1).padStart(2,'0'),no:String(i+1),...s,members:s.members.map(m=>({...m,pos:fix(m.pos)}))}))}}
+/* id คงที่ตามปีในชื่อไฟล์+ลำดับ: นำเข้าซ้ำ = แทนที่ชุดเดิม; เลขชุดชนกับชุดอื่น = ใช้เลขถัดไป */
 $('#cImp').addEventListener('click',()=>$('#cImpFile').click());
 $('#cImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let D;
-  try{D=JSON.parse(await f.text());if(!D||D.kind!=='committees'||!Array.isArray(D.sets)||!D.sets.length||D.sets.some(s=>!/^[A-Za-z0-9_-]+$/.test(s.id||'')||!Array.isArray(s.members)))throw 0}catch(_){toast('ไฟล์ไม่ถูกต้อง — ต้องเป็นไฟล์ชุดคณะกรรมการ (.json)');return}
+  let X;try{X=await loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX')}catch(_){toast('โหลดตัวอ่าน Excel ไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่');return}
+  try{D=parseCmXlsx(X,X.read(await f.arrayBuffer(),{type:'array'}),f.name);if(!D.sets.length)throw 0}catch(_){toast('ไม่พบรายชื่อกรรมการในไฟล์ — ต้องเป็นไฟล์คำสั่งแต่งตั้งคณะกรรมการ (.xlsx)');return}
+  const noLine=D.sets.filter(s=>!s.lines.length).length;
   const ids=new Set(D.sets.map(s=>s.id)),others=[...CALL.values()].filter(c=>!ids.has(c.id)&&!c.demo),used=new Set(others.map(c=>String(c.no))),again=D.sets.filter(s=>CALL.has(s.id)).length;
   let nx=Math.max(0,...others.map(c=>parseInt(c.no)||0),...D.sets.map(s=>parseInt(s.no)||0)),moved=0;
   const L=D.sets.map(s=>{let no=String(s.no||'');if(!no||used.has(no)){no=String(++nx);moved++}used.add(no);
     return{id:s.id,type:'main',no,name:'คณะกรรมการหลัก ชุดที่ '+no,lines:(s.lines||[]).filter(k=>LINE[k]),ref:String(s.ref||''),note:String(s.note||''),members:s.members.map(m=>({name:String(m.name||''),pos:String(m.pos||''),unit:String(m.unit||''),role:ROLES.includes(m.role)?m.role:'กรรมการย่อย'})),updatedAt:Date.now()}});
-  if(!confirm(`นำเข้าคณะกรรมการ ${L.length} ชุด รวม ${L.reduce((a,c)=>a+c.members.length,0)} รายชื่อ`+(again?`\n• แทนที่ชุดที่เคยนำเข้าไว้ ${again} ชุด (การแก้ไขในชุดเหล่านั้นจะหายไป)`:'')+(others.length?`\n• ชุดอื่นที่มีอยู่ ${others.length} ชุด คงไว้ตามเดิม`:'')+(moved?`\n• เปลี่ยนเลขชุด ${moved} ชุด เพราะเลขซ้ำกับชุดที่มีอยู่`:'')))return;
+  if(!confirm(`นำเข้าคณะกรรมการ ${L.length} ชุด รวม ${L.reduce((a,c)=>a+c.members.length,0)} รายชื่อ`+(again?`\n• แทนที่ชุดที่เคยนำเข้าไว้ ${again} ชุด (การแก้ไขในชุดเหล่านั้นจะหายไป)`:'')+(others.length?`\n• ชุดอื่นที่มีอยู่ ${others.length} ชุด คงไว้ตามเดิม`:'')+(noLine?`\n• ${noLine} ชุดจับคู่ตำแหน่งที่ประเมินไม่ได้ ต้องเลือกเองหลังนำเข้า`:'')+(moved?`\n• เปลี่ยนเลขชุด ${moved} ชุด เพราะเลขซ้ำกับชุดที่มีอยู่`:'')))return;
   try{await Promise.all(L.map(c=>db.doc('committee/'+c.id).set(c)));L.forEach(c=>CALL.set(c.id,c));applyDemo();toast(`นำเข้าแล้ว ${L.length} ชุด`);rerender()}catch(x){toast('นำเข้าไม่สำเร็จ ('+(x&&x.code||'error')+')')}});
 $('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-cedit]');if(b)openCommittee(b.dataset.cedit);const a=e.target.closest('[data-cm]');if(a){e.preventDefault();RS.q=a.dataset.cm;RS.f='all';RS.keep.clear();$('#sQ').value=RS.q;$('#sF').value='all';location.hash='#results'}});
 $('#c_add').addEventListener('click',()=>{const L=readMem();L.push({name:'',pos:'',unit:'',role:'กรรมการย่อย'});drawMem(L)});
