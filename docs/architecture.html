@@ -181,12 +181,14 @@ code{font-size:.92em;overflow-wrap:anywhere;background:var(--box);padding:1px 5p
 <table class="stack">
 <thead><tr><th>ข้อมูล</th><th>ผู้ดูแลระบบ เขต</th><th>หน่วยงาน</th></tr></thead>
 <tbody>
-<tr><td>คำขอ การประชุม คณะกรรมการ (recs, meet, committee)</td><td class="y">อ่าน/เขียน</td><td class="y">อ่าน/เขียน</td></tr>
+<tr><td>คำขอ (recs)</td><td class="y">อ่าน/เขียน/ลบ</td><td class="y">อ่าน/เขียนเฉพาะในขอบเขต: สสจ. = ทั้งจังหวัด · รพ. = หน่วยงานตนเอง · ลบไม่ได้ แก้ผลการพิจารณาไม่ได้ ไม่เห็นชื่อกรรมการ</td></tr>
+<tr><td>คณะกรรมการ (committee)</td><td class="y">อ่าน/เขียน</td><td class="n">ไม่เห็น</td></tr>
+<tr><td>การประชุม และงบประมาณ (meet, cfg)</td><td class="y">อ่าน/เขียน</td><td class="n">อ่านอย่างเดียว</td></tr>
 <tr><td>ฐานข้อมูลตำแหน่ง จ.18 และบัญชีรหัส (posdb, access)</td><td class="y">อ่าน/เขียน</td><td class="n">อ่านอย่างเดียว · เห็น hash เฉพาะของตนเอง</td></tr>
 <tr><td>รหัสที่เปลี่ยนเอง และเวลาเข้าใช้ (pw, logins)</td><td class="y">อ่าน/เขียน</td><td class="n">เฉพาะของหน่วยงานตนเอง</td></tr>
 </tbody>
 </table>
-<p class="note" style="margin-top:8px">การจำกัดให้ สสจ. เห็นเฉพาะจังหวัดตนเอง และ รพ. เห็นเฉพาะหน่วยงานตนเอง ทำที่หน้าเว็บตอนแสดงผล ไม่ได้ทำที่เซิร์ฟเวอร์</p>
+<p class="note" style="margin-top:8px">ตั้งแต่ Apps Script รุ่น 1.1.0 เซิร์ฟเวอร์ตรวจขอบเขตจังหวัด/หน่วยงานทุกครั้งที่อ่านและบันทึก (ทดสอบด้วย <code>node gas/test.js</code>) ส่วนฐานข้อมูลตำแหน่ง จ.18 ยังเปิดให้ทุกหน่วยงานอ่านได้ทั้งเขต</p>
 
 <h2>จุดที่มักเกิดปัญหา</h2>
 <div class="grid">

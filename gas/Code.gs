@@ -5,7 +5,7 @@
  * ข้อมูลตำแหน่งชิ้นใหญ่ (posdb/*_cNNN) แยกไว้แผ่นงาน "chunks" และไม่ส่งไปกับการซิงก์
  * ครั้งแรก: เลือกฟังก์ชัน setup แล้วกด Run (อนุญาตสิทธิ์) — รหัสผู้ดูแลอยู่ในแผ่นงาน "อ่านก่อน"
  */
-const VER = '1.0.0';
+const VER = '1.1.0';
 const REGION = 'เขต';
 const SESS_SEC = 21600;          // 6 ชม. (ต่ออายุทุกครั้งที่ใช้งาน)
 const PIECE = 45000;             // ตัวอักษรต่อช่อง (ช่องละไม่เกิน 50,000)
@@ -142,21 +142,65 @@ function sess_(t) {
   CACHE.put('t_' + t, v, SESS_SEC);
   return JSON.parse(v);
 }
-function canRead_(s, p) {
+/* ---------- ขอบเขตข้อมูลของหน่วยงาน (กฎเดียวกับ orgOf / inScope ใน index.html) ----------
+ * เขต = ทุกอย่าง · สสจ. = คำขอทุกหน่วยงานในจังหวัดตนเอง · รพ. = คำขอของตนเอง
+ * collection ที่ไม่อยู่ในรายการด้านล่าง หน่วยงานอ่าน/เขียนไม่ได้ */
+const orgProv_ = o => (ORGS.find(x => x[0] === o) || [])[1] || '';
+function orgOf_(r) {
+  if (r.org) return r.org;
+  const m = String(r.unit || '').match(/(?:รพร\.|รพ\.|โรงพยาบาล)\s*(\S+)/);
+  if (m) {
+    const h = m[1].replace(/ประชานุเคราะห์|ฯ/g, '');
+    const o = ORGS.find(x => x[2] && (h === x[2] || (x[2] === 'นครพิงค์' && h.startsWith('นครพิงค์'))));
+    if (o && o[1] === (r.prov || o[1])) return o[0];
+  }
+  return r.prov ? 'สสจ.' + r.prov : '';
+}
+const isProv_ = s => s.org.startsWith('สสจ.');
+function inScope_(s, r) {
+  if (s.adm) return true;
+  if (!r) return false;
+  return isProv_(s) ? (r.prov || orgProv_(orgOf_(r))) === orgProv_(s.org) : orgOf_(r) === s.org;
+}
+function canRead_(s, p) {              // ระดับ path; คำขอ (recs) ตรวจเนื้อหาต่อใน view_
   if (s.adm) return true;
   const c = coll(p), id = leaf(p);
   if (c === 'pwview') return id === 'org_' + s.key;
-  if (c === 'pw') return id === s.key;
-  return true;
+  if (c === 'pw' || c === 'logins') return id === s.key;
+  if (c === 'access') return id === 'codes';
+  return ['recs', 'meet', 'posdb', 'cfg', 'demo'].indexOf(c) >= 0;
 }
 function canWrite_(s, p) {
   if (!/^[A-Za-z0-9_\-]+\/[^/]+$/.test(p)) return false;
   if (s.adm) return true;
   const c = coll(p), id = leaf(p);
-  if (c === 'access' || c === 'posdb') return false;   // จ.18 และประวัติการอัปโหลด: เฉพาะผู้ดูแลระบบ
   if (c === 'pwview') return id === 'org_' + s.key;
   if (c === 'pw' || c === 'logins') return id === s.key;
-  return true;
+  return c === 'recs';                 // ตรวจขอบเขตต่อใน guardRec_
+}
+function view_(s, p, d) {              // เอกสารที่ session นี้เห็นได้ หรือ null
+  if (s.adm) return d;
+  if (d == null || !canRead_(s, p)) return null;
+  const c = coll(p);
+  if (c === 'recs') {
+    if (!inScope_(s, d)) return null;
+    const o = Object.assign({}, d); delete o.cm; delete o.cs; return o;     // ชื่อกรรมการ: เฉพาะเขต
+  }
+  if (c === 'meet') { const o = Object.assign({}, d); delete o.ids; return o; }
+  return mask_(s, p, d);
+}
+// ผลการพิจารณาและข้อมูลที่เขตเป็นผู้บันทึก: หน่วยงานแก้ไม่ได้ (คงค่าเดิมบนเซิร์ฟเวอร์)
+const REGION_FIELDS = ['st', 'pr', 'prDate', 'r1', 'r2', 'due1', 'fix1', 'due2', 'fix2', 'toCom', 'cm', 'cs', 'rounds', 'hist', 'src', 'demo'];
+function guardRec_(s, d, cur) {        // คืนเอกสารที่บันทึกได้ หรือ throw denied
+  if (d == null || typeof d !== 'object' || Array.isArray(d)) throw E('denied');   // หน่วยงานลบคำขอไม่ได้
+  if (cur && !inScope_(s, cur)) throw E('denied');
+  const o = Object.assign({}, d), org = orgOf_(o);
+  if (orgNames().indexOf(org) < 0) throw E('denied');
+  if (isProv_(s) ? orgProv_(org) !== orgProv_(s.org) : org !== s.org) throw E('denied');
+  o.org = org; o.prov = orgProv_(org);
+  REGION_FIELDS.forEach(k => { if (cur && k in cur) o[k] = cur[k]; else delete o[k]; });
+  if (!cur) { o.st = 'รอพิจารณา'; o.rounds = []; }
+  return o;
 }
 function mask_(s, p, d) {               // หน่วยงานทั่วไปไม่เห็น hash ของหน่วยงานอื่น
   if (s.adm || p !== 'access/codes' || !d || !d.codes) return d;
@@ -218,7 +262,10 @@ const API = {
       const r = idx[row - 2], p = r[0];
       if (!canRead_(s, p)) return;
       let d = null;
-      if (!r[2]) { try { d = mask_(s, p, JSON.parse(js[row])); } catch (e) { return; } }
+      if (!r[2]) {
+        try { d = view_(s, p, JSON.parse(js[row])); } catch (e) { return; }
+        if (d == null && since === 0) return;   // นอกขอบเขต: ซิงก์ต่อเนื่องส่ง null เพื่อลบจากหน้าจอ (เช่น ย้ายต้นสังกัด)
+      }
       docs.push({ p, d });
     });
     return { rev, docs, full: since === 0 };
@@ -227,8 +274,8 @@ const API = {
   get(t, p) {
     const s = sess_(t);
     if (!canRead_(s, p)) return { exists: false };
-    const d = readPaths_([p]);
-    return p in d ? { exists: true, d: mask_(s, p, d[p]) } : { exists: false };
+    const d = readPaths_([p]), v = p in d ? view_(s, p, d[p]) : null;
+    return v != null ? { exists: true, d: v } : { exists: false };
   },
 
   list(t, c) {
@@ -236,7 +283,7 @@ const API = {
     const sh = sheet_('docs'), idx = index_(sh), want = [];
     idx.forEach((r, i) => { if (coll(String(r[0])) === c && !r[2] && canRead_(s, r[0])) want.push(i + 2); });
     const js = rows_(sh, want), out = [];
-    want.forEach(row => { try { out.push({ p: idx[row - 2][0], d: mask_(s, idx[row - 2][0], JSON.parse(js[row])) }); } catch (e) {} });
+    want.forEach(row => { try { const p = idx[row - 2][0], d = view_(s, p, JSON.parse(js[row])); if (d != null) out.push({ p, d }); } catch (e) {} });
     return out;
   },
 
@@ -246,7 +293,14 @@ const API = {
     ops.forEach(o => { if (!o || typeof o.p !== 'string' || !canWrite_(s, o.p)) throw E('denied'); });
     const lock = LockService.getScriptLock();
     lock.waitLock(25000);
-    try { return { rev: put_(ops.map(o => ({ p: o.p, d: o.d == null ? null : o.d }))) }; }
+    try {
+      let list = ops.map(o => ({ p: o.p, d: o.d == null ? null : o.d }));
+      if (!s.adm) {                    // อ่านของเดิมภายใต้ lock แล้วตรวจขอบเขตทุกคำขอก่อนบันทึก
+        const rp = list.filter(o => coll(o.p) === 'recs').map(o => o.p), cur = rp.length ? readPaths_(rp) : {};
+        list = list.map(o => coll(o.p) === 'recs' ? { p: o.p, d: guardRec_(s, o.d, cur[o.p]) } : o);
+      }
+      return { rev: put_(list) };
+    }
     finally { lock.releaseLock(); }
   }
 };

@@ -643,7 +643,7 @@ async function saveRec(r){
   r.updatedAt=Date.now();R.set(r.id,r);
   if(!db||readOnly){toast('ยังบันทึกไม่ได้ — ฐานข้อมูลไม่พร้อม');return false}
   try{const c={...r};await db.doc('recs/'+r.id).set(JSON.parse(JSON.stringify(c)));return true}
-  catch(e){toast(e&&e.code==='invalid_argument'?'คุณมีสิทธิ์ดูอย่างเดียว บันทึกไม่ได้':'บันทึกไม่สำเร็จ ('+(e&&e.code||'error')+')');return false}
+  catch(e){toast(e&&e.code==='denied'?'บันทึกไม่ได้ — คำขอนี้อยู่นอกหน่วยงาน/จังหวัดที่ท่านดูแล':e&&e.code==='invalid_argument'?'คุณมีสิทธิ์ดูอย่างเดียว บันทึกไม่ได้':'บันทึกไม่สำเร็จ ('+(e&&e.code||'error')+')');return false}
 }
 async function saveMeet(m){
   if(!db||readOnly){toast('ยังบันทึกไม่ได้ — ฐานข้อมูลไม่พร้อม');return false}
@@ -793,9 +793,9 @@ $('#dSave').addEventListener('click',async()=>{
      if(p){const o=orgOf({unit:u||r.unit,prov:p});if(o&&(isRegion()||scopeOrgs().includes(o))){r.org=o;r.prov=orgProv(o)||p}}}}
   const d=annexDefaults(r);for(const k of ['ou','op','os','np','ns','res'])if(r[k]===d[k])delete r[k];if(r.same){delete r.nu;r.same=true}
   if(!r.pr)r.prDate='';
-  if(r.pr&&!r.prDate){const m=meetFor(r.sh,r.pr);if(m)r.prDate=m.date;else{toast('กรุณาใส่วันที่ประชุมของมติ '+r.pr);$('#f_prDate').focus();return}}
+  if(isRegion()&&r.pr&&!r.prDate){const m=meetFor(r.sh,r.pr);if(m)r.prDate=m.date;else{toast('กรุณาใส่วันที่ประชุมของมติ '+r.pr);$('#f_prDate').focus();return}}
   if(r.st!==prevSt||r.pr!==prevPr){r.rounds=[...(cur.rounds||[]),{res:r.st,r:r.pr||'',d:r.pr&&r.prDate?r.prDate:todayBE(),by:'แก้ไขในทะเบียน'}]}
-  if(r.pr&&r.prDate&&!meetFor(r.sh,r.pr)){await saveMeet({id:'m'+Date.now().toString(36),sh:r.sh,round:r.pr,date:r.prDate,ids:null,createdAt:Date.now()})}
+  if(isRegion()&&r.pr&&r.prDate&&!meetFor(r.sh,r.pr)){await saveMeet({id:'m'+Date.now().toString(36),sh:r.sh,round:r.pr,date:r.prDate,ids:null,createdAt:Date.now()})}
   $('#dSave').disabled=true;const ok=await saveRec(r);$('#dSave').disabled=false;
   if(ok){$('#dlg').close();toast('บันทึกแล้ว');rerender()}
 });
@@ -1570,7 +1570,7 @@ function attach(){
   const tm=setTimeout(()=>{$('#store').textContent='ยังเชื่อมต่อฐานข้อมูลไม่ได้ ข้อมูลอาจไม่เป็นปัจจุบัน'},10000);
   db.collection('recs').onSnapshot(s=>{clearTimeout(tm);RALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();ready=!s.metadata.fromCache||RALL.size>0;
     $('#store').textContent=`ฐานข้อมูลร่วม · ${R.size} คำขอ`+(readOnly?' · คุณมีสิทธิ์ดูอย่างเดียว':'');
-    banner(ready&&realCount()===0?'ฐานข้อมูลยังว่าง — ไปที่แท็บ <a href="#settings">ข้อมูลและส่งออก</a> แล้วกด “นำเข้าข้อมูลตั้งต้น” (ทำครั้งเดียว)':(readOnly?'คุณมีสิทธิ์ดูอย่างเดียว — ขอสิทธิ์แก้ไขจากเจ้าของระบบเพื่อบันทึกข้อมูล':''));
+    banner(ready&&isRegion()&&realCount()===0?'ฐานข้อมูลยังว่าง — ไปที่แท็บ <a href="#settings">ข้อมูลและส่งออก</a> แล้วกด “นำเข้าข้อมูลตั้งต้น” (ทำครั้งเดียว)':(readOnly?'คุณมีสิทธิ์ดูอย่างเดียว — ขอสิทธิ์แก้ไขจากเจ้าของระบบเพื่อบันทึกข้อมูล':''));
     if(!firstPick&&R.size){firstPick=true;pickLine(A.sheet)}rerender()},
     e=>{clearTimeout(tm);fallback('อ่านฐานข้อมูลร่วมไม่ได้ ('+(e&&e.code||'error')+') — กรุณาโหลดหน้าใหม่อีกครั้ง')});
   db.collection('committee').onSnapshot(s=>{CALL=new Map(s.docs.map(d=>[d.id,d.data()]));applyDemo();rerender()},()=>{});
