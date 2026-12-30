@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>โครงสร้างการทำงานของแต่ละเมนู</title>
+<meta name="claude:search" content="แผนผังโครงสร้างการทำงานของทั้ง 10 เมนูในระบบทะเบียนประเมินผลงาน แสดงเส้นทางของคำขอหนึ่งรายการตั้งแต่ยื่นจนออกบัญชีแนบท้าย ตารางว่าแต่ละเมนูอ่านและเขียนข้อมูลชุดใด และการ์ดสรุปสิทธิ์ ปุ่ม และไฟล์ส่งออกของแต่ละเมนู หน้าตาเป็นแผนภาพกล่องลูกศรและตารางแบบกราฟิกหนังสือพิมพ์">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f2,#271d19);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5e534e,#b9aaa2);
+--line:light-dark(#e8bfb3,#4a3933);--teal:light-dark(#0d7680,#4cc3cc);--claret:light-dark(#990f3d,#ff7aa6);--box:light-dark(#ffffff,#2e2420);--tealbg:light-dark(#dff1f2,#16353a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.12;margin:0 0 12px;max-width:24ch}
+h2{font-size:24px;line-height:1.25;margin:48px 0 12px}
+p{max-width:72ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--mute)}
+.t{color:var(--teal);font-weight:700}.c{color:var(--claret);font-weight:700}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:6px 0 2px;margin:18px 0 0}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+figure{margin:24px 0 0;background:var(--card);border-radius:14px;padding:16px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:none}
+.scroll{overflow-x:auto}
+svg.map{display:block;width:100%;min-width:940px;height:auto;color:var(--ink);font-family:"IBM Plex Sans Thai",sans-serif}
+svg .bx{fill:var(--box);stroke:currentColor;stroke-width:1.4}
+svg .ag{fill:var(--box);stroke:var(--teal);stroke-width:2.4}
+svg .zone{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 5}
+svg text{fill:currentColor;font-size:13px}
+svg .h{font-weight:700;font-size:15px}
+svg .s{font-size:12px;fill:var(--mute)}
+svg .tt{fill:var(--teal);font-weight:700}
+svg .ct{fill:var(--claret);font-weight:700}
+svg .ln{stroke:currentColor;stroke-width:1.5;fill:none}
+svg .lm{stroke:var(--claret);stroke-width:2.4;fill:none}
+svg .dash{stroke-dasharray:5 5}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:-2px;margin-inline-end:6px;background:var(--box);border:1.4px solid var(--ink)}
+.key i.a{border:2.4px solid var(--teal)}.key i.m{border:0;border-top:3px solid var(--claret);border-radius:0;height:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:center;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:700;font-size:14px}
+td.name,th.name{text-align:start}
+td.name small{display:block;color:var(--mute);font-size:12px}
+.w{color:#fff;background:var(--claret);border-radius:6px;padding:2px 8px;font-weight:700;font-size:13px}
+.r{color:var(--teal);font-weight:700}
+.wa{color:var(--claret);font-weight:700;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;margin-top:12px}
+.card{background:var(--card);border-radius:12px;padding:16px 18px;scroll-margin-top:16px}
+.card h3{margin:0;font-size:19px;line-height:1.3}
+.card .who{display:inline-block;font-size:13px;border-radius:999px;padding:2px 10px;margin:6px 0 8px;background:var(--box)}
+.card .who.all{background:var(--tealbg);color:var(--teal);font-weight:700}
+.card p{font-size:15px;margin:0 0 8px}
+.card dl{margin:0;display:grid;grid-template-columns:5.6em 1fr;gap:6px 10px;font-size:14px}
+.card dt{color:var(--mute)}
+.card dd{margin:0}
+code{font-size:.9em;overflow-wrap:anywhere;background:var(--box);padding:1px 5px;border-radius:4px}
+ol.steps{list-style:none;padding:0;margin:12px 0 0;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:36px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--claret);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+ol.steps b{display:block}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin-top:12px}
+.fields div{background:var(--card);border-radius:10px;padding:12px 14px;font-size:14px}
+.fields h4{margin:0 0 6px;font-size:15px}
+.warn{background:var(--card);border-inline-start:4px solid var(--claret);border-radius:10px;padding:14px 18px;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin-top:28px}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;background:var(--bg);min-width:9em}}
+</style>
+</head>
+<body>
+<main>
+<h1>คำขอหนึ่งรายการผ่าน 5 เมนูหลัก โดยมีอีก 5 เมนูคอยป้อนข้อมูลและสรุปผล</h1>
+<p class="lede">ทั้ง 10 เมนูใช้ข้อมูลคำขอชุดเดียวกัน (<code>recs</code>) ทุกเมนูแก้ไขคำขอใบเดียวกัน คนละช่อง ไม่มีการคัดลอกข้อมูลไปเก็บแยก หน่วยงานเห็นได้ 4 เมนู ส่วนอีก 6 เมนูเป็นของผู้ดูแลระบบเขตเท่านั้น</p>
+<nav class="scroll" aria-label="ไปที่หัวข้อ">
+<a href="#map">แผนผัง</a><a href="#matrix">ตารางอ่าน/เขียน</a><a href="#menus">รายละเอียดแต่ละเมนู</a><a href="#life">เส้นทางของคำขอ</a><a href="#record">ช่องข้อมูลในคำขอ</a><a href="#roles">สิทธิ์และการเข้าระบบ</a>
+</nav>
+
+<figure id="map">
+<div class="scroll">
+<svg class="map" viewBox="0 0 1200 600" role="img" aria-label="คำขอเริ่มที่ทะเบียน ไปผลการพิจารณา แจ้งครบกำหนดส่ง กลับมาบันทึกผลรอบสอง แล้วไปการประชุมมติ และออกบัญชีแนบท้าย ฐานข้อมูลตำแหน่งป้อนข้อมูลให้ทะเบียน คณะกรรมการป้อนข้อมูลให้ผลการพิจารณา ภาพรวมสรุปจากทุกเมนู">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+
+<text x="20" y="24" class="s">เมนูที่ป้อนข้อมูลให้</text>
+<rect x="20" y="40" width="200" height="84" rx="10" class="ag"/>
+<text x="120" y="70" text-anchor="middle" class="h">ฐานข้อมูลตำแหน่ง</text>
+<text x="120" y="90" text-anchor="middle" class="s">ไฟล์ จ.18 (อัปโหลดโดยเขต)</text>
+<text x="120" y="108" text-anchor="middle" class="s">posdb</text>
+<rect x="260" y="40" width="200" height="84" rx="10" class="bx"/>
+<text x="360" y="70" text-anchor="middle" class="h">คณะกรรมการ</text>
+<text x="360" y="90" text-anchor="middle" class="s">ชุดที่ · ประธาน · สายงาน</text>
+<text x="360" y="108" text-anchor="middle" class="s">committee</text>
+
+<rect x="740" y="40" width="200" height="84" rx="10" class="bx"/>
+<text x="840" y="70" text-anchor="middle" class="h">ผู้ใช้งาน</text>
+<text x="840" y="90" text-anchor="middle" class="s">ออกรหัส 8 หลัก 24 หน่วยงาน</text>
+<text x="840" y="108" text-anchor="middle" class="s">access/codes</text>
+<rect x="980" y="40" width="200" height="84" rx="10" class="zone"/>
+<text x="1080" y="70" text-anchor="middle" class="h">หน้าเข้าสู่ระบบ</text>
+<text x="1080" y="90" text-anchor="middle" class="s">ตรวจรหัส · กำหนดสิทธิ์</text>
+<text x="1080" y="108" text-anchor="middle" class="s">บันทึก logins</text>
+<path d="M940 82H974" class="ln" marker-end="url(#a)"/>
+<text x="946" y="74" class="s">รหัส</text>
+
+<path d="M120 124V254" class="ln" marker-end="url(#a)"/>
+<text x="128" y="180" class="s">ค้นเลขที่ตำแหน่ง</text>
+<text x="128" y="196" class="s">เติมตำแหน่งเดิม/ที่ขอ</text>
+<path d="M330 124V254" class="ln" marker-end="url(#a)"/>
+<text x="338" y="180" class="s">เลือกประธานชุด</text>
+<text x="338" y="196" class="s">→ cm, cs</text>
+
+<text x="20" y="240" class="s">เส้นทางหลักของคำขอ</text>
+<rect x="20" y="260" width="200" height="84" rx="10" class="ag"/>
+<text x="120" y="290" text-anchor="middle" class="h">ทะเบียน</text>
+<text x="120" y="310" text-anchor="middle" class="s">ยื่นคำขอ · แก้ข้อมูล</text>
+<text x="120" y="328" text-anchor="middle" class="s">st = รอพิจารณา</text>
+<rect x="260" y="260" width="200" height="84" rx="10" class="bx"/>
+<text x="360" y="284" text-anchor="middle" class="h">ผลการพิจารณา</text>
+<text x="360" y="302" text-anchor="middle" class="h">จากคณะกรรมการ</text>
+<text x="360" y="324" text-anchor="middle" class="s">r1 / r2 → คำนวณ st</text>
+<rect x="500" y="260" width="200" height="84" rx="10" class="ag"/>
+<text x="600" y="290" text-anchor="middle" class="h">แจ้งครบกำหนดส่ง</text>
+<text x="600" y="310" text-anchor="middle" class="s">due · fix · เตือน &lt; 10 วัน</text>
+<text x="600" y="328" text-anchor="middle" class="s">ส่งออก Excel · ข้อความแจ้ง</text>
+<rect x="740" y="260" width="200" height="84" rx="10" class="bx"/>
+<text x="840" y="290" text-anchor="middle" class="h">การประชุม/มติ</text>
+<text x="840" y="310" text-anchor="middle" class="s">ครั้งที่ / ปี · วันที่ประชุม</text>
+<text x="840" y="328" text-anchor="middle" class="s">st = ผ่าน · pr · prDate</text>
+<rect x="980" y="260" width="200" height="84" rx="10" class="bx"/>
+<text x="1080" y="290" text-anchor="middle" class="h">ออกบัญชีแนบท้าย</text>
+<text x="1080" y="310" text-anchor="middle" class="s">เลือกรายชื่อตามมติ</text>
+<text x="1080" y="328" text-anchor="middle" class="s">PDF · Word · ไฟล์พิมพ์</text>
+
+<path d="M220 302H254" class="lm" marker-end="url(#a)"/>
+<path d="M460 290H494" class="lm" marker-end="url(#a)"/>
+<text x="462" y="250" class="ct">แก้ไข</text>
+<text x="462" y="266" class="s">due1</text>
+<path d="M600 344C600 390 400 390 400 350" class="lm dash" marker-end="url(#a)"/>
+<text x="500" y="400" text-anchor="middle" class="s">ได้รับฉบับแก้ไข (fix) → บันทึกผลรอบ 2</text>
+<path d="M400 260C400 200 800 200 800 254" class="lm" marker-end="url(#a)"/>
+<text x="600" y="196" text-anchor="middle" class="ct">ผลเป็น "ผ่าน" → รอเข้ามติ</text>
+<path d="M940 302H974" class="lm" marker-end="url(#a)"/>
+<text x="960" y="252" text-anchor="middle" class="s">ปุ่มออกบัญชี</text>
+<path d="M120 344V432H840V350" class="ln dash" marker-end="url(#a)"/>
+<text x="480" y="452" text-anchor="middle" class="s">ใส่เลขมติในทะเบียน → สร้างการประชุมให้อัตโนมัติ</text>
+
+<text x="20" y="480" class="s">เมนูสรุปและดูแลระบบ — ทุกเมนูบันทึกลงคำขอชุดเดียวกัน (recs) และซิงก์ทุก 15 วินาที</text>
+<rect x="20" y="490" width="520" height="90" rx="10" class="ag"/>
+<text x="40" y="518" class="h">ภาพรวม</text>
+<text x="40" y="540">นับ ผ่าน / แก้ไข / ไม่ผ่าน / รอพิจารณา แยกตำแหน่ง จังหวัด คณะกรรมการ</text>
+<text x="40" y="562" class="s">กรองปีงบประมาณ (ต.ค.–ก.ย.) · จำนวนการประชุมต่อเดือน · งบค่าตอบแทน</text>
+<rect x="660" y="490" width="520" height="90" rx="10" class="bx"/>
+<text x="680" y="518" class="h">ข้อมูลและส่งออก</text>
+<text x="680" y="540">ส่งออก Excel ทั้งทะเบียน · ตั้งงบประมาณ · นำเข้าข้อมูลตั้งต้น</text>
+<text x="680" y="562" class="s">ข้อมูลจำลองสำหรับอบรม (ซ่อน/แสดงได้ทุกเมนู)</text>
+<path d="M660 535H546" class="ln" marker-end="url(#a)"/>
+<text x="600" y="526" text-anchor="middle" class="s">งบ cfg</text>
+</svg>
+</div>
+<div class="key"><span><i class="a"></i>หน่วยงานเห็นเมนูนี้ (4 เมนู)</span><span><i></i>เฉพาะผู้ดูแลระบบเขต</span><span><i class="m"></i>เส้นทางของคำขอ</span></div>
+<figcaption>เส้นสีแดงเข้มคือขั้นที่สถานะคำขอเปลี่ยน เส้นประสีแดงคือรอบแก้ไขที่วนกลับไปบันทึกผลรอบ 2 เส้นสีเข้มคือข้อมูลที่เมนูหนึ่งป้อนให้อีกเมนู</figcaption>
+</figure>
+
+<h2 id="matrix">แต่ละเมนูอ่านและเขียนข้อมูลชุดใด</h2>
+<p><span class="r">อ่าน</span> = แสดงหรือใช้ข้อมูล · <span class="w">เขียน</span> = บันทึก แก้ หรือลบได้ · ตัวเล็กใต้ "เขียน" บอกว่าเขียนช่องไหน</p>
+<div class="scroll"><table>
+<thead><tr><th class="name">เมนู</th><th>คำขอ<br>recs</th><th>การประชุม<br>meet</th><th>คณะกรรมการ<br>committee</th><th>ตำแหน่ง จ.18<br>posdb</th><th>รหัสผ่าน<br>access · pw</th><th>งบ<br>cfg</th><th>ข้อมูลจำลอง<br>demo</th></tr></thead>
+<tbody id="mx"></tbody>
+</table></div>
+
+<h2 id="menus">รายละเอียดแต่ละเมนู</h2>
+<div class="cards" id="cards"></div>
+
+<h2 id="life">เส้นทางของคำขอหนึ่งรายการ</h2>
+<ol class="steps">
+<li><div><b>ยื่นคำขอ — ทะเบียน</b>เขตหรือหน่วยงานเพิ่มคำขอ ค้นเลขที่ตำแหน่งจาก จ.18 เพื่อเติมตำแหน่งเดิมและตำแหน่งที่ขอ สถานะเริ่มที่ <code>รอพิจารณา</code> หน่วยงานแก้สถานะและเลขมติเองไม่ได้</div></li>
+<li><div><b>ส่งกรรมการและบันทึกผลรอบ 1 — ผลการพิจารณาจากคณะกรรมการ</b>เขตเลือกประธานชุด (<code>cm</code>, <code>cs</code>) ใส่วันที่ส่งกรรมการ แล้วบันทึก <code>r1</code> เป็น ผ่าน / แก้ไขไม่ใช่สาระ / แก้ไขสาระ / ไม่ผ่าน ระบบคำนวณสถานะ <code>st</code> ให้เอง และเก็บประวัติใน <code>rounds</code></div></li>
+<li><div><b>ติดตามการแก้ไข — แจ้งครบกำหนดส่ง</b>คำขอที่ต้องแก้ไขจะมาอยู่เมนูนี้ วันครบกำหนดตั้งเองหรือกดตั้งอัตโนมัติ (วันแจ้งผล + 30 วัน) รายการที่เหลือน้อยกว่า 10 วันหรือเกินกำหนดจะขึ้นตัวเลขเตือนที่เมนู เมื่อได้รับฉบับแก้ไขกด "ได้รับวันนี้" (<code>fix1</code>)</div></li>
+<li><div><b>บันทึกผลรอบ 2</b>กลับไปเมนูผลการพิจารณา ใส่ <code>r2</code> ถ้ายังต้องแก้อีก วันครบกำหนดจะย้ายไปใช้ <code>due2</code> / <code>fix2</code></div></li>
+<li><div><b>เข้ามติ — การประชุม/มติ</b>สร้างการประชุมต่อสายงาน (ครั้งที่/ปี และวันที่) แล้วกด "บันทึกผล" เลือกรายที่ผ่าน ระบบใส่ <code>st = ผ่าน</code>, <code>pr</code> = เลขมติ, <code>prDate</code> = วันประชุม</div></li>
+<li><div><b>ออกบัญชีแนบท้าย</b>กด "ออกบัญชี" จากการประชุม ระบบดึงรายที่ผ่านในมตินั้นและจำรายชื่อที่เลือกไว้ (<code>meet.ids</code>) ถ้าขาดเลขที่ตำแหน่ง จังหวัด หรือชื่อผลงาน จะเตือนให้แก้ก่อน แล้วส่งออก PDF, Word หรือไฟล์พิมพ์</div></li>
+</ol>
+
+<h2 id="record">ช่องข้อมูลสำคัญในคำขอ (recs)</h2>
+<div class="fields">
+<div><h4>ผู้ขอและผลงาน</h4><code>name</code> ชื่อ · <code>unit</code> หน่วยงาน · <code>org</code> ต้นสังกัด · <code>prov</code> จังหวัด · <code>sh</code> สายงาน · <code>recv</code> วันที่ส่งเอกสาร · <code>title</code> ชื่อผลงาน · <code>idea</code> ข้อเสนอแนวคิด</div>
+<div><h4>ตำแหน่งเดิม → ตำแหน่งที่ขอ</h4>เดิม: <code>ou og op ol os</code> และ <code>on</code> เลขที่เดิม · ที่ขอ: <code>nu ng np nl ns</code> และ <code>nn</code> เลขที่ที่ขอ (ระบบเตือนถ้าเลขซ้ำกับคำขออื่น)</div>
+<div><h4>กรรมการและรอบพิจารณา</h4><code>cm</code> ประธานชุด · <code>cs</code> รหัสชุด · <code>toCom</code> วันส่งกรรมการ · <code>r1</code>/<code>r2</code> ผลรอบ 1/2 · <code>due1</code>/<code>fix1</code>, <code>due2</code>/<code>fix2</code> วันครบกำหนด/วันได้รับฉบับแก้</div>
+<div><h4>สถานะและมติ</h4><code>st</code> ผ่าน · แก้ไขไม่สาระ ครั้งที่ 1/2 · แก้ไขสาระ · ไม่ผ่าน · รอพิจารณา — คำนวณจาก <code>r2</code> ถ้ามี ไม่งั้นใช้ <code>r1</code> · <code>pr</code> เลขมติ · <code>prDate</code> วันที่มติ</div>
+<div><h4>ประวัติ</h4><code>rounds</code> เก็บผลแต่ละครั้งพร้อมวันที่และเมนูที่บันทึก · <code>createdAt</code> / <code>updatedAt</code> — ไม่ได้เก็บว่าผู้ใช้คนไหนเป็นคนแก้</div>
+</div>
+
+<h2 id="roles">สิทธิ์และการเข้าระบบ</h2>
+<div class="cards">
+<div class="card"><h3>ผู้ดูแลระบบ เขต</h3><p>เห็นครบ 10 เมนู และคำขอทุกหน่วยงาน เข้าด้วยรหัสเขต 8 หลัก หรือรหัสผู้ดูแล (โหมดเว็บ) บน claude.ai เจ้าของหรือผู้แก้ไขอาร์ติแฟกต์เป็นผู้ดูแลอัตโนมัติ</p></div>
+<div class="card"><h3>สสจ. 8 แห่ง</h3><p>เห็น 4 เมนู: ภาพรวม · ทะเบียน · แจ้งครบกำหนดส่ง · ฐานข้อมูลตำแหน่ง เห็นคำขอทุกหน่วยงานในจังหวัดตนเอง แจ้งครบกำหนดส่งดูได้อย่างเดียว</p></div>
+<div class="card"><h3>รพศ. 4 · รพท. 11 · รพร. 1</h3><p>4 เมนูเดียวกับ สสจ. แต่เห็นเฉพาะคำขอของหน่วยงานตนเอง เปลี่ยนรหัสผ่านเองได้ (<code>pw</code>) ล็อกอินอยู่ได้ 12 ชั่วโมง ถ้าเขตออกรหัสใหม่จะถูกออกจากระบบ</p></div>
+</div>
+<div class="warn"><b>ข้อควรรู้ด้านความปลอดภัย:</b> การซ่อนเมนูของเขต และการจำกัดให้เห็นเฉพาะจังหวัดหรือหน่วยงานตนเอง ทำที่หน้าเว็บเท่านั้น ในโหมดเว็บ เซิร์ฟเวอร์ Apps Script ยอมให้หน่วยงานที่ล็อกอินแล้วอ่านคำขอทุกรายการ และเขียนข้อมูลได้เกือบทุกชุด ยกเว้นรหัสผ่าน (<code>access</code>) และ จ.18 (<code>posdb</code>) ถ้าต้องการให้ปลอดภัยจริง ต้องเพิ่มการตรวจสิทธิ์ตามจังหวัดและหน่วยงานใน <code>gas/Code.gs</code></div>
+
+<p class="note">จัดทำจากโค้ดในสาขา main (index.html และ gas/Code.gs, commit 99704ca) ณ วันที่ 30 ธ.ค. 2569</p>
+</main>
+<script>
+{
+const R='<span class="r">อ่าน</span>',W=s=>'<span class="w">เขียน</span>'+(s?'<br><span class="wa">'+s+'</span>':'');
+const rows=[
+['ภาพรวม','ทุกหน่วยงาน',R,R,R,'','',R,''],
+['ทะเบียน','ทุกหน่วยงาน',W('ทั้งใบ · ลบ'),W('สร้างเมื่อใส่เลขมติ'),'',R,'','',''],
+['ผลการพิจารณา','เฉพาะเขต',W('r1 r2 cm due st'),'',R,'','','',''],
+['แจ้งครบกำหนดส่ง','ทุกหน่วยงาน (เขตแก้)',W('due fix'),'','','','','',''],
+['คณะกรรมการ','เฉพาะเขต',R,'',W('ชุด · กรรมการ'),'','','',''],
+['การประชุม/มติ','เฉพาะเขต',W('st pr prDate'),W('ครั้งที่ วันที่'),'','','','',''],
+['ออกบัญชีแนบท้าย','เฉพาะเขต',R,W('ids'),'','','','',''],
+['ฐานข้อมูลตำแหน่ง','ทุกหน่วยงาน (เขตอัปโหลด)',R,'','',W('จ.18'),'','',''],
+['ผู้ใช้งาน','เฉพาะเขต',R,'','','',W('ออก/ยกเลิกรหัส'),'',''],
+['ข้อมูลและส่งออก','เฉพาะเขต',W('นำเข้า · จำลอง'),W('นำเข้า · จำลอง'),W('จำลอง'),'','',W('งบ'),W('')],
+['หน้าเข้าสู่ระบบ','ทุกคน','','','','',W('เปลี่ยนรหัสเอง'),'','']];
+document.getElementById('mx').innerHTML=rows.map(r=>'<tr><td class="name">'+r[0]+'<small>'+r[1]+'</small></td>'+r.slice(2).map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('');
+
+const C=[
+{n:'ภาพรวม',all:1,p:'สรุปจำนวนคำขอ ผ่าน / แก้ไข / ไม่ผ่าน / รอพิจารณา แยกตามตำแหน่ง จังหวัด และคณะกรรมการ',
+ r:'คำขอ · การประชุม (นับต่อเดือน) · คณะกรรมการ · งบค่าตอบแทน',w:'ไม่บันทึกอะไร',a:'กรองปีงบประมาณ (ต.ค.–ก.ย. นับจากวันที่มติ) จังหวัด สายงาน คณะกรรมการ (ตัวกรองคณะกรรมการเห็นเฉพาะเขต)',o:'—',l:'สรุปจากทุกเมนูที่บันทึกคำขอ และงบจากเมนูข้อมูลและส่งออก'},
+{n:'ทะเบียน',all:1,p:'รายการคำขอทั้งหมดและหน้าต่างเพิ่ม/แก้คำขอ',
+ r:'คำขอ · การประชุม (รายการเลขมติ) · จ.18',w:'คำขอทั้งใบ · ลบคำขอ (กดยืนยันสองครั้ง) · ถ้าใส่เลขมติที่ยังไม่มี จะสร้างการประชุมให้',a:'เพิ่มคำขอใหม่ · ค้นเลขที่ตำแหน่ง แล้วเติมข้อมูลจาก จ.18 · เติมส่วนราชการตามหน่วยงาน · ตัวกรอง "ผ่านแล้วแต่ยังไม่มีเลขที่ตำแหน่ง"',o:'—',l:'รับข้อมูลจาก ฐานข้อมูลตำแหน่ง · ช่องบัญชีแนบท้ายเก็บอยู่ในคำขอ · หน่วยงานแก้สถานะ/เลขมติ/วันที่มติไม่ได้ และเลือกต้นสังกัดได้เฉพาะของตน'},
+{n:'ผลการพิจารณาจากคณะกรรมการ',p:'ตารางบันทึกผลรอบ 1 และรอบ 2 แก้ในตารางได้ทันที',
+ r:'คำขอ · คณะกรรมการ (รายชื่อประธานชุด)',w:'nn เลขที่ที่ขอ · recv · cm/cs ประธานชุด · r1, r2 · due1, fix1, toCom — เมื่อแก้ r1/r2 ระบบคำนวณ st ใหม่ และล้างเลขมติถ้าไม่ผ่านแล้ว',a:'กรองสายงาน/หน่วยงาน/ค้างอยู่/เกินกำหนด · ค้นชื่อ ประธาน หรือเลขที่',o:'—',l:'ใช้ชุดจาก คณะกรรมการ · ผลแก้ไขส่งต่อไป แจ้งครบกำหนดส่ง · ผลผ่านรอเข้า การประชุม/มติ'},
+{n:'แจ้งครบกำหนดส่ง',all:1,p:'ติดตามรายที่ต้องแก้ไขและเหลือน้อยกว่า 10 วันหรือเกินกำหนด ตัวเลขเตือนแสดงที่เมนู',
+ r:'คำขอที่ผลเป็นแก้ไข',w:'due1/due2 วันครบกำหนด · fix1/fix2 วันได้รับฉบับแก้ (เฉพาะเขต)',a:'ได้รับวันนี้ / ยกเลิก · ตั้งวันให้รายที่ยังไม่กำหนด (วันแจ้งผล + 30 วัน ปรับได้) · หน่วยงานดูอย่างเดียว',o:'ส่งออก Excel · ข้อความแจ้งเตือนแยกตามต้นสังกัดพร้อมปุ่มคัดลอก',l:'รับจาก ผลการพิจารณา · คลิกชื่อเปิดคำขอใน ทะเบียน'},
+{n:'คณะกรรมการ',p:'คณะกรรมการหลักแต่ละชุด สมาชิก และสายงานที่พิจารณา',
+ r:'คณะกรรมการ · คำขอ (นับจำนวนต่อชุด และสายงานที่ยังไม่มีชุด)',w:'ชุดที่ ชื่อ สายงาน คำสั่ง กรรมการหลัก/ย่อย · ลบชุด',a:'เพิ่ม/แก้ชุด · นำเข้าคำสั่งแต่งตั้งจาก Excel (นำเข้าซ้ำจะแทนชุดเดิม)',o:'—',l:'คลิกจำนวนเพื่อไปดูรายชื่อใน ผลการพิจารณา · ภาพรวมจัดกลุ่มตามชุด'},
+{n:'การประชุม/มติ',p:'การประชุมและเลขมติแยกตามสายงาน บันทึกผลหลายรายพร้อมกัน',
+ r:'การประชุม · คำขอ (นับผ่านในมตินี้)',w:'การประชุม (สายงาน ครั้งที่/ปี วันที่ — ห้ามซ้ำ) · คำขอ: st, pr, prDate ผ่านปุ่ม "บันทึกผล" (ไม่แก้ r1/r2)',a:'เพิ่มการประชุม · บันทึกผล · ออกบัญชี',o:'—',l:'ปุ่มออกบัญชีพาไป ออกบัญชีแนบท้าย พร้อมเลือกมติไว้ให้'},
+{n:'ออกบัญชีแนบท้าย',p:'ออกบัญชีรายชื่อผู้ผ่านต่อมติ: หน้ารวมแยกตามต้นสังกัด และหน้ารายบุคคลแนวนอน',
+ r:'คำขอ (รวมค่าตั้งต้นตามหน่วยงาน) · การประชุม',w:'รายชื่อที่เลือก (meet.ids) และวันที่ บันทึกอัตโนมัติ',a:'เลือกมติ · เลือก/ตัดรายชื่อ · เตือนช่องที่ขาด (เลขที่เดิม เลขที่ที่ขอ จังหวัด ชื่อผลงาน) · ปุ่มแก้ไขเปิดทะเบียน · ใช้เลขไทย · จัดกลุ่มตามต้นสังกัด',o:'ดาวน์โหลด PDF · ดาวน์โหลด Word (.docx) · ไฟล์สำหรับพิมพ์ (.html) — TH SarabunIT๙ 16',l:'รับจาก การประชุม/มติ · แก้ข้อมูลที่ ทะเบียน'},
+{n:'ฐานข้อมูลตำแหน่ง',all:1,p:'ข้อมูลตำแหน่งจาก จ.18 สถานะอัตราว่าง และคำขอที่ใช้ตำแหน่งนั้น',
+ r:'จ.18 (แบ่งเก็บชุดละ 600 แถว) · คำขอ (ดูว่าเลขที่ถูกใช้แล้ว)',w:'อัปโหลด จ.18 พร้อม "ข้อมูล ณ วันที่" (เฉพาะเขต — เซิร์ฟเวอร์ก็บล็อกหน่วยงาน)',a:'ค้นหา · อัปโหลดไฟล์ (เลือกหัวคอลัมน์ จับคู่ช่อง ตรวจแถว)',o:'—',l:'ป้อนข้อมูลให้หน้าต่างคำขอใน ทะเบียน · ลิงก์ "ขอแต่งตั้งในคำขอของ" เปิดคำขอ'},
+{n:'ผู้ใช้งาน',p:'รหัสผ่าน 8 หลักของแต่ละหน่วยงานและเวลาเข้าใช้ล่าสุด',
+ r:'รหัสผ่าน (hash) · รหัสที่หน่วยงานเปลี่ยนเอง · เวลาเข้าใช้ · คำขอ (นับต่อหน่วยงาน)',w:'access/codes เก็บแบบ SHA-256 · ยกเลิกรหัส · รหัสที่แสดงให้ผู้ดูแลเห็น (pwview)',a:'สร้างรหัสให้หน่วยงานที่ยังไม่มี · สร้างใหม่ทั้งหมด (ยืนยันสองครั้ง) · สร้างรายหน่วยงาน · นำเข้าจาก Excel',o:'ดาวน์โหลด Excel รหัสใหม่ · คัดลอก',l:'หน้าเข้าสู่ระบบตรวจรหัสจากเมนูนี้ ออกรหัสใหม่แล้วหน่วยงานจะถูกออกจากระบบ'},
+{n:'ข้อมูลและส่งออก',p:'ตั้งค่าและเครื่องมือดูแลข้อมูลของเขต',
+ r:'คำขอ · การประชุม',w:'งบค่าตอบแทน (cfg/budget) · ข้อมูลจำลอง (D01–D11 และชุดกรรมการ/การประชุมจำลอง) · นำเข้าข้อมูลตั้งต้นจาก data.json (แสดงเมื่อยังไม่มีคำขอจริง)',a:'เลือกหน่วยงานของฉัน (ตั้งค่าเริ่มต้นของตัวกรอง จำในเครื่อง) · เพิ่มรอบงบ · สร้าง/ลบ/ซ่อนข้อมูลจำลอง',o:'ดาวน์โหลด Excel (แผ่นงานทะเบียนพร้อมประวัติ และการประชุม)',l:'งบแสดงใน ภาพรวม · ข้อมูลจำลองปรากฏทุกเมนูเมื่อเปิดแสดง'}];
+const esc=s=>s;
+document.getElementById('cards').innerHTML=C.map(c=>'<div class="card"><h3>'+c.n+'</h3><span class="who'+(c.all?' all':'')+'">'+(c.all?'ทุกหน่วยงาน':'เฉพาะผู้ดูแลระบบเขต')+'</span><p>'+c.p+'</p><dl><dt>อ่าน</dt><dd>'+c.r+'</dd><dt>บันทึก</dt><dd>'+c.w+'</dd><dt>ทำอะไรได้</dt><dd>'+c.a+'</dd><dt>ส่งออก</dt><dd>'+c.o+'</dd><dt>เชื่อมกับ</dt><dd>'+c.l+'</dd></dl></div>').join('');
+}
+</script>
+</body>
+</html>
