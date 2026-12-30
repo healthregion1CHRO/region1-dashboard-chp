@@ -13,3 +13,5 @@ data.json
 old/data.json
 *.xlsx
 !tests/j18_sample.xlsx
+
+committee-*.json

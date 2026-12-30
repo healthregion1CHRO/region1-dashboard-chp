@@ -371,6 +371,7 @@ legend{font-weight:600;padding:0 6px}
             <div><label for="cLine">ตำแหน่งที่ประเมิน</label><select id="cLine"></select></div>
       <div style="flex:2"><label for="cQ">ค้นหา</label><input type="search" id="cQ" placeholder="ชื่อกรรมการ ตำแหน่ง หรือชื่อชุด"></div>
       <button class="btn pri" id="cNew" type="button">+ เพิ่มคณะกรรมการหลัก ชุดที่…</button>
+      <button class="btn" id="cImp" type="button">นำเข้าจากไฟล์ (.json)</button><input type="file" id="cImpFile" accept=".json,application/json" hidden>
     </div>
     <p class="note" id="cSum" style="margin-top:8px"></p>
   </div>
@@ -1200,7 +1201,7 @@ function committeesSorted(){return [...C.values()].sort((a,b)=>(parseFloat(a.no)
 function fillCmList(){const s=new Set(),o=new Set();for(const c of C.values())for(const m of c.members||[])if(m.name)(m.role==='กรรมการหลัก'?s:o).add(m.name);
   $('#cmList').innerHTML=[...s,...[...o].filter(n=>!s.has(n))].map(n=>`<option value="${esc(n)}">`).join('')}
 function renderCommittee(){
-  $('#cLine').innerHTML=optsLine(CV.line,'ทุกตำแหน่ง');$('#cNew').disabled=readOnly||!db;
+  $('#cLine').innerHTML=optsLine(CV.line,'ทุกตำแหน่ง');$('#cNew').disabled=$('#cImp').disabled=readOnly||!db;
   const cnt=cmCount(),q=CV.q.trim(),all=committeesSorted();
   // summary per line
   const per=LINES.map(l=>({k:l[0],sets:all.filter(c=>(c.lines||[]).includes(l[0]))})).filter(x=>x.sets.length);
@@ -1233,6 +1234,16 @@ function openCommittee(id){const c=id?C.get(id):null;CE=c?JSON.parse(JSON.string
   $('#c_lines').innerHTML=LINES.map(l=>`<label><input type="checkbox" value="${esc(l[0])}"${(CE.lines||[]).includes(l[0])?' checked':''}>${esc(lineLabel(l[0]))}</label>`).join('');
   drawMem(CE.members.length?CE.members:defRoles.map(role=>({name:'',pos:'',unit:'',role})));$('#cDel').hidden=!c;$('#cSave').disabled=readOnly||!db;$('#cdlg').showModal()}
 $('#cNew').addEventListener('click',()=>openCommittee(null));
+/* นำเข้าชุดกรรมการจากไฟล์ {kind:'committees',sets:[…]} — id คงที่ นำเข้าซ้ำ = แทนที่ชุดเดิม; เลขชุดชนกับชุดอื่น = ใช้เลขถัดไป */
+$('#cImp').addEventListener('click',()=>$('#cImpFile').click());
+$('#cImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let D;
+  try{D=JSON.parse(await f.text());if(!D||D.kind!=='committees'||!Array.isArray(D.sets)||!D.sets.length||D.sets.some(s=>!/^[A-Za-z0-9_-]+$/.test(s.id||'')||!Array.isArray(s.members)))throw 0}catch(_){toast('ไฟล์ไม่ถูกต้อง — ต้องเป็นไฟล์ชุดคณะกรรมการ (.json)');return}
+  const ids=new Set(D.sets.map(s=>s.id)),others=[...CALL.values()].filter(c=>!ids.has(c.id)&&!c.demo),used=new Set(others.map(c=>String(c.no))),again=D.sets.filter(s=>CALL.has(s.id)).length;
+  let nx=Math.max(0,...others.map(c=>parseInt(c.no)||0),...D.sets.map(s=>parseInt(s.no)||0)),moved=0;
+  const L=D.sets.map(s=>{let no=String(s.no||'');if(!no||used.has(no)){no=String(++nx);moved++}used.add(no);
+    return{id:s.id,type:'main',no,name:'คณะกรรมการหลัก ชุดที่ '+no,lines:(s.lines||[]).filter(k=>LINE[k]),ref:String(s.ref||''),note:String(s.note||''),members:s.members.map(m=>({name:String(m.name||''),pos:String(m.pos||''),unit:String(m.unit||''),role:ROLES.includes(m.role)?m.role:'กรรมการย่อย'})),updatedAt:Date.now()}});
+  if(!confirm(`นำเข้าคณะกรรมการ ${L.length} ชุด รวม ${L.reduce((a,c)=>a+c.members.length,0)} รายชื่อ`+(again?`\n• แทนที่ชุดที่เคยนำเข้าไว้ ${again} ชุด (การแก้ไขในชุดเหล่านั้นจะหายไป)`:'')+(others.length?`\n• ชุดอื่นที่มีอยู่ ${others.length} ชุด คงไว้ตามเดิม`:'')+(moved?`\n• เปลี่ยนเลขชุด ${moved} ชุด เพราะเลขซ้ำกับชุดที่มีอยู่`:'')))return;
+  try{await Promise.all(L.map(c=>db.doc('committee/'+c.id).set(c)));L.forEach(c=>CALL.set(c.id,c));applyDemo();toast(`นำเข้าแล้ว ${L.length} ชุด`);rerender()}catch(x){toast('นำเข้าไม่สำเร็จ ('+(x&&x.code||'error')+')')}});
 $('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-cedit]');if(b)openCommittee(b.dataset.cedit);const a=e.target.closest('[data-cm]');if(a){e.preventDefault();RS.q=a.dataset.cm;RS.f='all';RS.keep.clear();$('#sQ').value=RS.q;$('#sF').value='all';location.hash='#results'}});
 $('#c_add').addEventListener('click',()=>{const L=readMem();L.push({name:'',pos:'',unit:'',role:'กรรมการย่อย'});drawMem(L)});
 $('#c_mem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){const L=readMem();L.splice(+b.dataset.rm,1);drawMem(L)}});
