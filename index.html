@@ -280,7 +280,7 @@ legend{font-weight:600;padding:0 6px}
       <div class="bars" id="ovLines"></div></div>
     <div style="display:grid;gap:16px">
       <div class="panel"><h3>แยกตามจังหวัด</h3><div class="bars" id="ovProvs"></div></div>
-      <div class="panel" id="ovCmPanel"><h3>แยกตามคณะกรรมการ</h3><p class="note">นับตามกรรมการหลักที่ระบุในเมนูผลการพิจารณา</p><div class="bars" id="ovCms" style="margin-top:8px;max-height:420px;overflow-y:auto"></div></div>
+      <div class="panel" id="ovCmPanel"><h3>แยกตามคณะกรรมการ</h3><p class="note">นับตามประธานชุดที่ระบุในเมนูผลการพิจารณา</p><div class="bars" id="ovCms" style="margin-top:8px;max-height:420px;overflow-y:auto"></div></div>
       <div class="panel"><h3>งบค่าตอบแทนคณะกรรมการ</h3><p class="note" id="ovBudgetNote"></p><div class="bars" id="ovBudget" style="margin-top:8px"></div></div>
     </div>
   </div>
@@ -311,7 +311,7 @@ legend{font-weight:600;padding:0 6px}
       <div><label for="sLine">ตำแหน่ง</label><select id="sLine"></select></div>
       <div><label for="sOrg">ต้นสังกัด</label><select id="sOrg"></select></div>
       <div><label for="sF">แสดง</label><select id="sF"><option value="open">ยังไม่ผ่าน</option><option value="overdue">เลยกำหนดส่งเอกสารแก้ไข</option><option value="all">ทั้งหมด</option></select></div>
-      <div style="flex:2 1 220px"><label for="sQ">ค้นหา</label><input type="search" id="sQ" placeholder="ชื่อผู้ขอ หรือชื่อกรรมการ"></div>
+      <div style="flex:2 1 220px"><label for="sQ">ค้นหา</label><input type="search" id="sQ" placeholder="ชื่อผู้ขอ ชื่อประธาน หรือ ประธานชุดที่ 3"></div>
     </div>
     <p class="note">กดช่องผลเพื่อใส่เครื่องหมาย / · กดช่องวันที่เพื่อเลือกวันที่ · ผลล่าสุดในทะเบียนเปลี่ยนตามให้อัตโนมัติ</p>
   </div>
@@ -714,10 +714,10 @@ let ovProv=orgProv(myOrg),ovLine='',ovCm='',ovFy='';
 /* ปีงบประมาณ (1 ต.ค.–30 ก.ย.) จากวันที่ พ.ศ. YYYY-MM-DD; คำขอใช้วันที่ประชุม (มติที่ผ่าน) การประชุมใช้วันที่ประชุม งบใช้วันที่จัดสรร */
 const fyOf=d=>{const m=/^(\d{4})-(\d{2})/.exec(d||'');return m?String(+m[1]+(+m[2]>=10?1:0)):''};
 $('#ovFy').addEventListener('change',e=>{ovFy=e.target.value;renderOverview()});
-/* คำขอ → คณะกรรมการ: จับคู่ชื่อกรรมการหลักของคำขอกับชุดที่มีชื่อนั้นเป็นกรรมการหลัก; ไม่พบชุด = แสดงชื่อกรรมการ */
-function ovCmIndex(){const by=new Map();committeesSorted().forEach((c,i)=>{for(const m of c.members||[])if(m.role==='กรรมการหลัก'&&nmKey(m.name)){const k=nmKey(m.name);if(!by.has(k))by.set(k,[]);by.get(k).push({k:'c:'+c.id,o:i,label:`ชุดที่ ${c.no||'…'} · ${m.name}`,lines:c.lines||[]})}});
+/* คำขอ → คณะกรรมการ (ใช้ cmSetOf ร่วมกับเมนูผลการพิจารณา/คณะกรรมการ); ไม่พบชุด = แสดงชื่อกรรมการ */
+function ovCmIndex(){const of=cmSetOf(),by=new Map(committeesSorted().map((c,i)=>[c.id,{k:'c:'+c.id,o:i,label:`ชุดที่ ${c.no||'…'} · ${chairOf(c)?chairOf(c).name:linesLabel(c)}`}]));
   const names=new Map(),none={k:'-',o:9999,label:'ยังไม่ระบุกรรมการ'};
-  return r=>{const k=nmKey(r.cm);if(!k)return none;const L=by.get(k);if(L)return L.find(x=>x.k==='c:'+r.cs)||L.find(x=>x.lines.includes(r.sh))||L[0];if(!names.has(k))names.set(k,{k:'n:'+k,o:9000,label:String(r.cm).trim()});return names.get(k)}}
+  return r=>{const k=nmKey(r.cm);if(!k)return none;const c=of(r);if(c)return by.get(c.id);if(!names.has(k))names.set(k,{k:'n:'+k,o:9000,label:String(r.cm).trim()});return names.get(k)}}
 $('#ovLine').addEventListener('change',e=>{ovLine=e.target.value;renderOverview()});
 $('#ovCm').addEventListener('change',e=>{ovCm=e.target.value;renderOverview()});
 $('#ovProv').addEventListener('change',e=>{ovProv=e.target.value;renderOverview()});
@@ -1198,11 +1198,12 @@ const defRoles=['กรรมการหลัก','กรรมการย่
 let CV={line:'',q:''},CE=null;
 const nmKey=s=>String(s||'').replace(/^(นาย|นางสาว|นาง|นพ\.|พญ\.|ทพ\.|ทพญ\.|ภก\.|ภญ\.|ดร\.)\s*/,'').replace(/\s+/g,'');
 const cTitle=c=>'คณะกรรมการหลัก ชุดที่ '+(c.no||'…');
-/* คำขอเก็บ cm = ชื่อประธาน, cs = id ชุด (ประธานคนเดียวเป็นได้หลายชุด); ข้อมูลเดิมที่ไม่มี cs จับคู่จากชื่อ+ตำแหน่ง */
+/* คำขอเก็บ cm = ชื่อประธาน, cs = id ชุด (ประธานคนเดียวเป็นได้หลายชุด; แก้ชื่อประธานภายหลัง คำขอยังอยู่ชุดเดิม); ข้อมูลเดิมที่ไม่มี cs จับคู่จากชื่อ+ตำแหน่ง */
 const chairOf=c=>(c.members||[]).find(m=>m.role==='กรรมการหลัก'&&m.name);
 const linesLabel=c=>(c.lines||[]).map(lineLabel).join(', ')||'ยังไม่ระบุตำแหน่ง';
 function cmSetOf(){const by=new Map();for(const c of committeesSorted()){const m=chairOf(c),k=m&&nmKey(m.name);if(k)by.set(k,[...(by.get(k)||[]),c])}
-  return r=>{const L=by.get(nmKey(r.cm));return L?L.find(c=>c.id===r.cs)||L.find(c=>(c.lines||[]).includes(r.sh))||L[0]:null}}
+  return r=>{if(!nmKey(r.cm))return null;if(r.cs)return C.get(r.cs)||null;const L=by.get(nmKey(r.cm));return L?L.find(c=>(c.lines||[]).includes(r.sh))||L[0]:null}}
+const cmText=(c,r)=>c?`ประธานชุดที่ ${c.no||'…'} · ${linesLabel(c)} · ${r.cm||''}`:r.cm||'';
 /* จำนวนคำขอ: ประธานนับแยกตามชุด (c:<id>) คนอื่นนับตามชื่อ */
 function cmCount(){const m=new Map(),of=cmSetOf();for(const r of R.values()){const c=of(r),k=c?'c:'+c.id:nmKey(r.cm);if(k)m.set(k,(m.get(k)||0)+1)}return m}
 function committeesSorted(){return [...C.values()].sort((a,b)=>(parseFloat(a.no)||999)-(parseFloat(b.no)||999)||String(a.no).localeCompare(String(b.no),'th'))}
@@ -1226,7 +1227,7 @@ function renderCommittee(){
       <p class="note" style="margin:4px 0 0">${(c.lines||[]).length?'ประเมินตำแหน่ง: '+(c.lines||[]).map(l=>esc(lineLabel(l))).join(', '):'ยังไม่ระบุตำแหน่งที่ประเมิน'}${c.ref?' · '+esc(c.ref):''}${c.note?' · '+esc(c.note):''}</p></div>
       <button class="btn sm" type="button" data-cedit="${esc(c.id)}"${readOnly||!db?' disabled':''}>แก้ไข</button></div>
     <div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th style="width:44px">ที่</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th class="hide-s">หน่วยงาน</th><th>ตำแหน่งในคณะ</th><th class="num">ประธานชุด (ราย)</th></tr></thead>
-    <tbody>${(c.members||[]).filter(m=>m.name||m.pos).map((m,i)=>{const n=cnt.get(m===chairOf(c)?'c:'+c.id:nmKey(m.name))||0;return `<tr><td>${i+1}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.pos)}</td><td class="hide-s">${esc(m.unit)}</td><td>${m.role==='กรรมการหลัก'?`<span class="pill main">${esc(roleLabel(m.role,c.no))}</span>`:esc(roleLabel(m.role,c.no))}</td><td class="num">${n?`<a href="#results" data-cm="${esc(m.name)}">${n}</a>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">ยังไม่มีรายชื่อ</td></tr>'}</tbody></table></div></div>`).join('')
+    <tbody>${(c.members||[]).filter(m=>m.name||m.pos).map((m,i)=>{const n=cnt.get(m===chairOf(c)?'c:'+c.id:nmKey(m.name))||0;return `<tr><td>${i+1}</td><td><b>${esc(m.name)}</b></td><td>${esc(m.pos)}</td><td class="hide-s">${esc(m.unit)}</td><td>${m.role==='กรรมการหลัก'?`<span class="pill main">${esc(roleLabel(m.role,c.no))}</span>`:esc(roleLabel(m.role,c.no))}</td><td class="num">${n?`<a href="#results" data-cm="${esc(m.name)}"${m===chairOf(c)?` data-cno="${esc(c.no)}"`:''}>${n}</a>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">ยังไม่มีรายชื่อ</td></tr>'}</tbody></table></div></div>`).join('')
     ||`<div class="panel"><p class="note" style="margin:0">${C.size?'ไม่มีชุดกรรมการตามเงื่อนไขนี้':'ยังไม่มีข้อมูลคณะกรรมการ — กด “+ เพิ่มคณะกรรมการหลัก ชุดที่…” เพื่อเริ่ม (แต่ละชุดมีประธาน 1 คน และกรรมการ 4 คนเป็นค่าเริ่มต้น เพิ่มหรือลดได้)'}</p></div>`;}
 function memRow(m,i){const R2=ROLES.includes(m.role)||!m.role?ROLES:[...ROLES,m.role];return `<tr><td>${i+1}</td><td><input type="text" data-f="name" value="${esc(m.name||'')}" aria-label="ชื่อกรรมการคนที่ ${i+1}"></td><td><input type="text" data-f="pos" value="${esc(m.pos||'')}" placeholder="เช่น พยาบาลวิชาชีพชำนาญการพิเศษ" aria-label="ตำแหน่งกรรมการคนที่ ${i+1}"></td>
   <td><input type="text" data-f="unit" value="${esc(m.unit||'')}" placeholder="เช่น รพ.ลำปาง" aria-label="หน่วยงานกรรมการคนที่ ${i+1}"></td><td><select data-f="role" aria-label="ตำแหน่งในคณะของคนที่ ${i+1}">${R2.map(r=>`<option value="${esc(r)}"${r===m.role?' selected':''}>${esc(roleLabel(r,$('#c_no').value.trim()))}</option>`).join('')}</select></td>
@@ -1272,7 +1273,7 @@ $('#cImpFile').addEventListener('change',async e=>{const f=e.target.files[0];e.t
     return{id:s.id,type:'main',no,name:'คณะกรรมการหลัก ชุดที่ '+no,lines:(s.lines||[]).filter(k=>LINE[k]),ref:String(s.ref||''),note:String(s.note||''),members:s.members.map(m=>({name:String(m.name||''),pos:String(m.pos||''),unit:String(m.unit||''),role:ROLES.includes(m.role)?m.role:'กรรมการย่อย'})),updatedAt:Date.now()}});
   if(!confirm(`นำเข้าคณะกรรมการ ${L.length} ชุด รวม ${L.reduce((a,c)=>a+c.members.length,0)} รายชื่อ`+(again?`\n• แทนที่ชุดที่เคยนำเข้าไว้ ${again} ชุด (การแก้ไขในชุดเหล่านั้นจะหายไป)`:'')+(others.length?`\n• ชุดอื่นที่มีอยู่ ${others.length} ชุด คงไว้ตามเดิม`:'')+(noLine?`\n• ${noLine} ชุดจับคู่ตำแหน่งที่ประเมินไม่ได้ ต้องเลือกเองหลังนำเข้า`:'')+(moved?`\n• เปลี่ยนเลขชุด ${moved} ชุด เพราะเลขซ้ำกับชุดที่มีอยู่`:'')))return;
   try{await Promise.all(L.map(c=>db.doc('committee/'+c.id).set(c)));L.forEach(c=>CALL.set(c.id,c));applyDemo();toast(`นำเข้าแล้ว ${L.length} ชุด`);rerender()}catch(x){toast('นำเข้าไม่สำเร็จ ('+(x&&x.code||'error')+')')}});
-$('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-cedit]');if(b)openCommittee(b.dataset.cedit);const a=e.target.closest('[data-cm]');if(a){e.preventDefault();RS.q=a.dataset.cm;RS.f='all';RS.keep.clear();$('#sQ').value=RS.q;$('#sF').value='all';location.hash='#results'}});
+$('#cList').addEventListener('click',e=>{const b=e.target.closest('[data-cedit]');if(b)openCommittee(b.dataset.cedit);const a=e.target.closest('[data-cm]');if(a){e.preventDefault();RS.q=a.dataset.cno?`ประธานชุดที่ ${a.dataset.cno} ·`:a.dataset.cm;RS.line='';RS.org='';RS.f='all';RS.keep.clear();$('#sQ').value=RS.q;$('#sF').value='all';location.hash='#results'}});
 $('#c_no').addEventListener('input',()=>drawMem(readMem()));
 $('#c_add').addEventListener('click',()=>{const L=readMem();L.push({name:'',pos:'',unit:'',role:'กรรมการย่อย'});drawMem(L)});
 $('#c_mem').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){const L=readMem();L.splice(+b.dataset.rm,1);drawMem(L)}});
@@ -1513,16 +1514,16 @@ const isOverdue=r=>{const d=dueInfo(r);return !!d&&d.b==='over'};
 let RS={line:'',org:myOrg,f:'open',q:'',n:100,keep:new Set()};
 function renderResults(){
   $('#sLine').innerHTML=optsLine(RS.line,'ทุกตำแหน่ง');$('#sOrg').innerHTML=opts(ORG_NAMES,RS.org,'ทุกต้นสังกัด');$('#sF').value=RS.f;
-  const q=RS.q.trim();
-  const L=recs().filter(r=>(!RS.line||r.sh===RS.line)&&(!RS.org||orgOf(r)===RS.org)&&(!q||(r.name+' '+(r.cm||'')+' '+(r.nn||'')).includes(q))
+  const q=RS.q.trim(),setQ=cmSetOf();
+  const L=recs().filter(r=>(!RS.line||r.sh===RS.line)&&(!RS.org||orgOf(r)===RS.org)&&(!q||(r.name+' '+cmText(setQ(r),r)+' '+(r.nn||'')).includes(q))
     &&(RS.f==='all'||RS.keep.has(r.id)||(RS.f==='open'&&r.st!=='ผ่าน'&&r.st!=='ไม่ผ่าน')||(RS.f==='overdue'&&isOverdue(r))))
     .sort((a,b)=>(a.recv||'9').localeCompare(b.recv||'9'));
   $('#sCount').textContent=ready?`${L.length} ราย`+(L.length>RS.n?` · แสดง ${RS.n} รายแรก`:''):'กำลังโหลด…';
   const dis=readOnly||!db,setOf=cmSetOf(),chairs=committeesSorted().filter(chairOf);
   const dc=(r,k,cls='')=>`<td><button type="button" class="dc ${cls}" data-id="${esc(r.id)}" data-k="${k}"${dis?' disabled':''}>${r[k]?esc(thShort(r[k])):'—'}</button></td>`;
   const cmCell=r=>{const cur=setOf(r),nm=String(r.cm||'').trim(),op=c=>`<option value="${esc(c.id)}"${c===cur?' selected':''}>${esc(`ประธานชุดที่ ${c.no||'…'} · ${linesLabel(c)} · ${chairOf(c).name}`)}</option>`,
-    A=chairs.filter(c=>(c.lines||[]).includes(r.sh)),B=chairs.filter(c=>!A.includes(c));
-    return `<td class="cmc"><select data-id="${esc(r.id)}" data-k="cm" aria-label="ประธานชุดของ ${esc(r.name)}"${dis?' disabled':''}><option value="">— เลือกประธานชุด —</option>${nm&&!cur?`<option value="_keep" selected>${esc(nm)} (ไม่อยู่ในชุด)</option>`:''}${A.length?`<optgroup label="ชุดที่ประเมิน${esc(lineLabel(r.sh))}">${A.map(op).join('')}</optgroup>`:''}${B.length?`<optgroup label="ชุดอื่น">${B.map(op).join('')}</optgroup>`:''}<option value="_other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>${cur?`<div class="sub">ประธานชุดที่ ${esc(cur.no||'…')} · ${esc(linesLabel(cur))}</div><b>${esc(chairOf(cur).name)}</b>`:''}</td>`};
+    A=chairs.filter(c=>(c.lines||[]).includes(r.sh)),B=chairs.filter(c=>!A.includes(c)),moved=cur&&(!chairOf(cur)||nmKey(chairOf(cur).name)!==nmKey(nm));
+    return `<td class="cmc"><select data-id="${esc(r.id)}" data-k="cm" aria-label="ประธานชุดของ ${esc(r.name)}"${dis?' disabled':''}><option value="">— เลือกประธานชุด —</option>${nm&&(!cur||!chairOf(cur))?`<option value="_keep" selected>${esc(nm)} (${cur?'ชุดยังไม่มีประธาน':'ไม่อยู่ในชุด'})</option>`:''}${A.length?`<optgroup label="ชุดที่ประเมิน${esc(lineLabel(r.sh))}">${A.map(op).join('')}</optgroup>`:''}${B.length?`<optgroup label="ชุดอื่น">${B.map(op).join('')}</optgroup>`:''}<option value="_other">อื่น ๆ (พิมพ์ชื่อเอง)…</option></select>${cur?`<div class="sub">ประธานชุดที่ ${esc(cur.no||'…')} · ${esc(linesLabel(cur))}</div><b>${esc(nm)}</b>${moved?'<div class="sub">ชื่อที่บันทึกไว้เดิม — ประธานปัจจุบัน: '+esc(chairOf(cur)?chairOf(cur).name:'ยังไม่ระบุ')+'</div>':''}`:''}</td>`};
   const mk=(r,k)=>RCODE.map(([v,l])=>`<td><button type="button" class="mk" data-id="${esc(r.id)}" data-k="${k}" data-v="${v}" aria-label="ครั้งที่ ${k==='r1'?1:2} ${l}"${dis?' disabled':''}>${r[k]===v?'/':''}</button></td>`).join('');
   $('#sBody').innerHTML=L.slice(0,RS.n).map(r=>`<tr><td class="nm"><b>${esc(r.name)}</b>${demoTag(r)}<div class="sub">${esc(shortUnit(r)||r.unit)}</div><div class="sub"><span class="pill${pillCls(r.st)}">${esc(r.st||'รอพิจารณา')}</span></div></td>
     <td style="min-width:150px">${esc(lineLabel(r.sh))}</td><td><input type="text" inputmode="numeric" style="width:110px" value="${esc(full(r).nn||'')}" data-id="${esc(r.id)}" data-k="nn" aria-label="ตำแหน่งเลขที่ที่ขอแต่งตั้งของ ${esc(r.name)}"${dis?' disabled':''}></td>

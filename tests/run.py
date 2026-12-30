@@ -97,7 +97,7 @@ async def main():
         await pg.fill('#sQ', 'กานดา'); await pg.wait_for_timeout(300)
         cnt = await pg.inner_text('#sCount')
         ok('4.1 คำขอใหม่ขึ้นในเมนูผลการพิจารณา', cnt.startswith('1 '), cnt)
-        await pg.fill('#sBody input[data-k="cm"]', 'นางสมศรี กรรมการ'); await pg.dispatch_event('#sBody input[data-k="cm"]', 'change'); await pg.wait_for_timeout(400)
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept('นางสมศรี กรรมการ'))); await pg.select_option('#sBody select[data-k="cm"]', '_other'); await pg.wait_for_timeout(400)
         await pg.click('#sBody .mk[data-k="r1"][data-v="ns"]'); await pg.wait_for_timeout(500)
         r = await find_rec(pg, 'นางสาวกานดา ตัวอย่าง')
         ok('4.2 ครั้งที่ 1 ไม่ใช่สาระ → ทะเบียนเปลี่ยนเป็นแก้ไขไม่สาระ ครั้งที่ 1', r['st'] == 'แก้ไขไม่สาระ ครั้งที่ 1' and r['cm'] == 'นางสมศรี กรรมการ', r['st'])

@@ -21,7 +21,7 @@ async def main():
     await pg.click('#cList a[data-cm="นางอัมพร กรรมการ"]');await pg.wait_for_timeout(600)
     print('results:',location:=await pg.evaluate('location.hash'),await pg.inner_text('#sCount'))
     # datalist
-    print('datalist:',await pg.evaluate("document.querySelectorAll('#cmList option').length"))
+    print('chair options:',await pg.evaluate("document.querySelectorAll('#sBody select[data-k=cm] option').length"))
     # annex grouping
     await pg.goto(U+'#meetings');await pg.wait_for_timeout(400);await pg.click('#mBody [data-annex="demo-m1"]');await pg.wait_for_timeout(800)
     print('annex:',await pg.inner_text('#aSum'));await pg.click('#aPdf');await pg.wait_for_timeout(12000)
